@@ -61,6 +61,7 @@ type (
 		Type         string   `json:"type"`
 		User         string   `json:"user"`
 		Properties   []string `json:"properties"`
+		Environments []string `json:"environments"`
 		LastModified string   `json:"lastModified"`
 	}
 

@@ -36,6 +36,10 @@ func TestListPolicySets(t *testing.T) {
         "properties": [
             "jsmith_sqa2"
         ],
+		"environments": [
+			"env1",
+			"env2"
+		],
         "user": "jsmith",
         "lastModified": "2021-12-15 15:47:42+0000"
     },
@@ -68,6 +72,7 @@ func TestListPolicySets(t *testing.T) {
 					Type:         "IMAGE",
 					Region:       "US",
 					Properties:   []string{"jsmith_sqa2"},
+					Environments: []string{"env1", "env2"},
 					User:         "jsmith",
 					LastModified: "2021-12-15 15:47:42+0000",
 				},
@@ -292,6 +297,10 @@ func TestGetPolicySet(t *testing.T) {
 				"properties": [
 					"jsmith_sqa2"
 				],
+				"environments": [
+					"env1",
+					"env2"
+				],
 				"user": "jsmith",
 				"lastModified": "2021-12-15 15:47:42+0000"
 			}`,
@@ -302,6 +311,7 @@ func TestGetPolicySet(t *testing.T) {
 				Region:       "US",
 				Type:         "IMAGE",
 				Properties:   []string{"jsmith_sqa2"},
+				Environments: []string{"env1", "env2"},
 				User:         "jsmith",
 				LastModified: "2021-12-15 15:47:42+0000",
 			},
@@ -442,6 +452,9 @@ func TestCreatePolicySet(t *testing.T) {
 				"type": "IMAGE",
 				"region": "US",
 				"properties": [],
+				"environments": [
+					"env1"
+				],
 				"user": "ftzgvvigljhoq5ia",
 				"lastModified": "2022-01-14 09:34:25+0000"
 			}`,
@@ -452,6 +465,7 @@ func TestCreatePolicySet(t *testing.T) {
 				Type:         "IMAGE",
 				Region:       "US",
 				Properties:   []string{},
+				Environments: []string{"env1"},
 				User:         "ftzgvvigljhoq5ia",
 				LastModified: "2022-01-14 09:34:25+0000",
 			},
@@ -652,6 +666,10 @@ func TestUpdatePolicySet(t *testing.T) {
 				"type": "IMAGE",
 				"region": "US",
 				"properties": [],
+				"environments": [
+					"env1",
+					"env2"
+				],
 				"user": "ftzgvvigljhoq5ib",
 				"lastModified": "2022-01-14 10:35:11+0000"
 			}`,
@@ -662,6 +680,7 @@ func TestUpdatePolicySet(t *testing.T) {
 				Type:         "IMAGE",
 				Region:       "US",
 				Properties:   []string{},
+				Environments: []string{"env1", "env2"},
 				User:         "ftzgvvigljhoq5ib",
 				LastModified: "2022-01-14 10:35:11+0000",
 			},

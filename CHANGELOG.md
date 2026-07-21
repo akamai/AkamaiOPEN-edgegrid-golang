@@ -149,6 +149,38 @@
         * [ModifyRule](https://techdocs.akamai.com/eaa-api/reference/put-rule): Modified a rule.
         * [DeleteAccessRule](https://techdocs.akamai.com/eaa-api/reference/delete-access-control-rule): Deleted an access control rule.
 
+* IVM
+  * Added the `Environments` field to the `PolicySet` structure returned by the following methods (only for Delivery Usability):
+    * `CreatePolicySet`
+    * `GetPolicySet`
+    * `ListPolicySets`
+    * `UpdatePolicySet`
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
