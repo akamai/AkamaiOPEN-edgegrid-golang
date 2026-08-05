@@ -319,6 +319,24 @@ func (m *Mock) DeleteEdgeWorkerVersion(ctx context.Context, req DeleteEdgeWorker
 	return args.Error(0)
 }
 
+// Environments
+
+func (m *Mock) ListEnvironments(ctx context.Context, req ListEnvironmentsRequest) (*ListEnvironmentsResponse, error) {
+	args := m.Called(ctx, req)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*ListEnvironmentsResponse), args.Error(1)
+}
+
+func (m *Mock) ListEdgeWorkerLocationsForEnvironment(ctx context.Context, req ListEdgeWorkerLocationsForEnvironmentRequest) (*ListEdgeWorkerLocationsForEnvironmentResponse, error) {
+	args := m.Called(ctx, req)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*ListEdgeWorkerLocationsForEnvironmentResponse), args.Error(1)
+}
+
 // PermissionGroups
 
 func (m *Mock) GetPermissionGroup(ctx context.Context, req GetPermissionGroupRequest) (*PermissionGroup, error) {

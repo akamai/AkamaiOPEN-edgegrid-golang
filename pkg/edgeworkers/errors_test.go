@@ -185,6 +185,46 @@ func TestIs(t *testing.T) {
 			target:   ErrVersionAlreadyDeactivated,
 			expected: true,
 		},
+		"ErrEnvironmentsAPINotEnabled matched by error code EW0601": {
+			err:      &Error{ErrorCode: "EW0601"},
+			target:   ErrEnvironmentsAPINotEnabled,
+			expected: true,
+		},
+		"ErrEnvironmentsAPINotEnabled not matched when error code differs": {
+			err:      &Error{ErrorCode: "EW0602"},
+			target:   ErrEnvironmentsAPINotEnabled,
+			expected: false,
+		},
+		"ErrWorkspaceNameRequired matched by error code EW0602": {
+			err:      &Error{ErrorCode: "EW0602"},
+			target:   ErrWorkspaceNameRequired,
+			expected: true,
+		},
+		"ErrWorkspaceNameRequired not matched when error code differs": {
+			err:      &Error{ErrorCode: "EW0601"},
+			target:   ErrWorkspaceNameRequired,
+			expected: false,
+		},
+		"ErrEnvironmentNameRequired matched by error code EW0603": {
+			err:      &Error{ErrorCode: "EW0603"},
+			target:   ErrEnvironmentNameRequired,
+			expected: true,
+		},
+		"ErrEnvironmentNameRequired not matched when error code differs": {
+			err:      &Error{ErrorCode: "EW0602"},
+			target:   ErrEnvironmentNameRequired,
+			expected: false,
+		},
+		"ErrEnvironmentVersionRequired matched by error code EW0604": {
+			err:      &Error{ErrorCode: "EW0604"},
+			target:   ErrEnvironmentVersionRequired,
+			expected: true,
+		},
+		"ErrEnvironmentVersionRequired not matched when error code differs": {
+			err:      &Error{ErrorCode: "EW0603"},
+			target:   ErrEnvironmentVersionRequired,
+			expected: false,
+		},
 	}
 
 	for name, test := range tests {

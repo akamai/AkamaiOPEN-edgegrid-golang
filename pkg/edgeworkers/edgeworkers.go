@@ -238,6 +238,19 @@ type (
 		// See: https://techdocs.akamai.com/edgeworkers/reference/get-groups
 		ListPermissionGroups(context.Context) (*ListPermissionGroupsResponse, error)
 
+		// Environments
+
+		// ListEnvironments retrieves all environments where an EdgeWorker is attached.
+		//
+		// Note: The public techdocs link is not live yet and will be added once available.
+		ListEnvironments(context.Context, ListEnvironmentsRequest) (*ListEnvironmentsResponse, error)
+
+		// ListEdgeWorkerLocationsForEnvironment lists all locations in rulesets where an EdgeWorker
+		// is configured within a specific environment version.
+		//
+		// Note: The public techdocs link is not live yet and will be added once available.
+		ListEdgeWorkerLocationsForEnvironment(context.Context, ListEdgeWorkerLocationsForEnvironmentRequest) (*ListEdgeWorkerLocationsForEnvironmentResponse, error)
+
 		// Properties
 
 		// ListProperties lists all properties for a given edgeworker ID

@@ -37,9 +37,13 @@ type (
 )
 
 const (
-	errorCodeNotFound                  = "EKV_9000"
-	errorCodeVersionIsBeingDeactivated = "EW1031"
-	errorCodeVersionAlreadyDeactivated = "EW1032"
+	errorCodeNotFound                   = "EKV_9000"
+	errorCodeEnvironmentsAPINotEnabled  = "EW0601"
+	errorCodeWorkspaceNameRequired      = "EW0602"
+	errorCodeEnvironmentNameRequired    = "EW0603"
+	errorCodeEnvironmentVersionRequired = "EW0604"
+	errorCodeVersionIsBeingDeactivated  = "EW1031"
+	errorCodeVersionAlreadyDeactivated  = "EW1032"
 
 	errorDetailNamespaceNotFound     = "The requested namespace does not exist."
 	errorDetailNoScheduledDeletePart = "No current scheduled delete"
@@ -57,6 +61,18 @@ var (
 	ErrNamespaceNoScheduledDelete = errors.New("no current scheduled delete for the specified edgeKV resource")
 	// ErrNamespaceNotFound is returned when the requested edgeKV namespace does not exist.
 	ErrNamespaceNotFound = errors.New("the requested edgeKV namespace does not exist")
+	// ErrListEnvironments is returned when an error occurs on ListEnvironments operation.
+	ErrListEnvironments = errors.New("list environments")
+	// ErrListEdgeWorkerLocationsForEnvironment is returned when an error occurs on ListEdgeWorkerLocationsForEnvironment operation.
+	ErrListEdgeWorkerLocationsForEnvironment = errors.New("list edgeworker locations for environment")
+	// ErrEnvironmentsAPINotEnabled is returned when the Environments API is not enabled for the account.
+	ErrEnvironmentsAPINotEnabled = errors.New("environments API is not enabled for this account")
+	// ErrWorkspaceNameRequired is returned when the workspaceName query parameter is missing.
+	ErrWorkspaceNameRequired = errors.New("workspaceName query parameter is required")
+	// ErrEnvironmentNameRequired is returned when the environmentName query parameter is missing.
+	ErrEnvironmentNameRequired = errors.New("environmentName query parameter is required")
+	// ErrEnvironmentVersionRequired is returned when the environmentVersion query parameter is missing or not a valid unsigned integer.
+	ErrEnvironmentVersionRequired = errors.New("environmentVersion query parameter is required and must be a valid unsigned integer")
 )
 
 // Error parses an error from the response
@@ -105,6 +121,18 @@ func (e *Error) Is(target error) bool {
 	}
 	if errors.Is(target, ErrVersionAlreadyDeactivated) {
 		return e.ErrorCode == errorCodeVersionAlreadyDeactivated
+	}
+	if errors.Is(target, ErrEnvironmentsAPINotEnabled) {
+		return e.ErrorCode == errorCodeEnvironmentsAPINotEnabled
+	}
+	if errors.Is(target, ErrWorkspaceNameRequired) {
+		return e.ErrorCode == errorCodeWorkspaceNameRequired
+	}
+	if errors.Is(target, ErrEnvironmentNameRequired) {
+		return e.ErrorCode == errorCodeEnvironmentNameRequired
+	}
+	if errors.Is(target, ErrEnvironmentVersionRequired) {
+		return e.ErrorCode == errorCodeEnvironmentVersionRequired
 	}
 
 	var t *Error

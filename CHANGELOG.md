@@ -92,6 +92,33 @@
 
 
 
+
+
+* Edgeworkers
+  * Added `ListEnvironments` and `ListEdgeWorkerLocationsForEnvironment` methods.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 * EAA (Beta)
     * Added support for the Enterprise Application Access methods:
       * POPs
