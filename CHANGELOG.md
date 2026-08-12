@@ -38,6 +38,24 @@
 
 
 
+* Cloud Access
+    * Deprecated `LookupProperties` in favor of `GetAccessKeyVersionAssociations`.
+    * Added `GetAccessKeyVersionAssociations` method that returns unified usage associations for a specific access key version, covering both Property Manager properties and Delivery Manager environments.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
