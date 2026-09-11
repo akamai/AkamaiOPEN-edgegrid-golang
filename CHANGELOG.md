@@ -79,6 +79,66 @@
 
 
 
+* EAA (Beta)
+    * Added support for the Enterprise Application Access methods:
+      * POPs
+        * `ListPops`: Retrieved POPs.
+      * App Categories
+        * [ListAppCategories](https://techdocs.akamai.com/eaa-api/reference/get-app-categories): Retrieved app categories.
+      * App Bundles
+        * [ListAppBundles](https://techdocs.akamai.com/eaa-api/reference/get-appbundles): Retrieved app bundles.
+      * Applications
+        * [CreateApplication](https://techdocs.akamai.com/eaa-api/reference/post-app): Created an application.
+        * [ListApplications](https://techdocs.akamai.com/eaa-api/reference/get-apps): Retrieved applications.
+        * [GetApplication](https://techdocs.akamai.com/eaa-api/reference/get-app): Retrieved an application by UUID.
+        * `GetTLSCipherSuites`: Retrieved TLS cipher suites for an application.
+        * `ListAppIDPMembership`: Retrieved application IDP membership.
+        * [ListAppDirectoryMembership](https://techdocs.akamai.com/eaa-api/reference/get-idp-directories-membership): Retrieved application directory membership.
+        * `ListAppGroupMembership`: Retrieved application group membership.
+        * [ListAppAgents](https://techdocs.akamai.com/eaa-api/reference/get-app-connectors): Retrieved agents assigned to an application.
+        * [UpdateApplication](https://techdocs.akamai.com/eaa-api/reference/put-app): Updated an application.
+        * [UpdateG2O](https://techdocs.akamai.com/eaa-api/reference/post-app-g2o): Enabled or refreshed G2O state for an application.
+        * [UpdateEdgeAuthentication](https://techdocs.akamai.com/eaa-api/reference/post-app-edgekey): Enabled or refreshed edge authentication state for an application.
+        * [DeployApplication](https://techdocs.akamai.com/eaa-api/reference/post-app-deploy): Deployed an application.
+        * [DeleteApplication](https://techdocs.akamai.com/eaa-api/reference/delete-app): Deleted an application.
+        * [AssignAgents](https://techdocs.akamai.com/eaa-api/reference/post-app-connectors): Assigned agents to an application.
+        * `UnAssignAgents`: Unassigned agents from an application.
+      * Connectors
+        * [CreateConnector](https://techdocs.akamai.com/eaa-api/reference/post-connector): Created a connector.
+        * [ListConnectors](https://techdocs.akamai.com/eaa-api/reference/get-connectors): Retrieved connectors.
+        * [GetConnector](https://techdocs.akamai.com/eaa-api/reference/get-connector): Retrieved a connector by UUID.
+        * [UpdateConnector](https://techdocs.akamai.com/eaa-api/reference/put-connector): Updated a connector.
+        * [DeleteConnector](https://techdocs.akamai.com/eaa-api/reference/delete-connector): Deleted a connector.
+        * [ApproveConnector](https://techdocs.akamai.com/eaa-api/reference/post-connector-approve): Approved a connector.
+      * Identity Providers (IDP)
+        * [ListIDPs](https://techdocs.akamai.com/eaa-api/reference/get-idps): Retrieved identity providers.
+        * [ListIDPDirectories](https://techdocs.akamai.com/eaa-api/reference/get-idp-directories): Retrieved IDP directories.
+        * [AssignAppIDP](https://techdocs.akamai.com/eaa-api/reference/post-app-idp): Assigned an IDP to an application.
+        * [BulkUnAssignAppIDP](https://techdocs.akamai.com/eaa-api/reference/delete-app-idp): Unassigned IDPs from an application.
+        * [AssignIDPDirectory](https://techdocs.akamai.com/eaa-api/reference/post-app-directory): Assigned a directory to an application.
+        * [AssignIDPDirectoryGroups](https://techdocs.akamai.com/eaa-api/reference/post-assign-app-groups): Assigned selected groups from a directory to an application.
+      * Certificates
+        * [CreateCertificate](https://techdocs.akamai.com/eaa-api/reference/post-certificate): Created a certificate.
+        * [ListCertificates](https://techdocs.akamai.com/eaa-api/reference/get-certificates): Retrieved certificates.
+        * `ListThinCertificates`: Retrieves all certificates (thin list) 
+        * [GetCertificate](https://techdocs.akamai.com/eaa-api/reference/get-certificate): Retrieved a certificate by UUID.
+        * [DeleteCertificate](https://techdocs.akamai.com/eaa-api/reference/delete-certificate): Deleted a certificate by UUID.
+        * [UpdateCertificate](https://techdocs.akamai.com/eaa-api/reference/put-certificate): Updated a certificate by UUID.
+        * `DeployCertificate`: Deployed a certificate.
+      * Registration Tokens
+        * `CreateRegistrationToken`: Created a registration token.
+        * `ListRegistrationTokens`: Retrieved registration tokens.
+        * `DeleteRegistrationTokenByUUID`: Deleted a registration token by UUID.
+      * Access Control / Services
+        * [CreateAccessRule](https://techdocs.akamai.com/eaa-api/reference/post-access-control-rule): Created an access control rule.
+        * [GetACLService](https://techdocs.akamai.com/eaa-api/reference/get-app-services): Retrieved ACL service for an application.
+        * [ListAccessControlRules](https://techdocs.akamai.com/eaa-api/reference/get-access-control-rules): Retrieved access control rules.
+        * [ModifyAccessRule](https://techdocs.akamai.com/eaa-api/reference/put-access-control-rule): Modified an access control rule.
+        * [ModifyRule](https://techdocs.akamai.com/eaa-api/reference/put-rule): Modified a rule.
+        * [DeleteAccessRule](https://techdocs.akamai.com/eaa-api/reference/delete-access-control-rule): Deleted an access control rule.
+
+
+
 
 
 

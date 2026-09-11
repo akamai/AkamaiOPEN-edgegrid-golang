@@ -1,0 +1,32 @@
+package eaa
+
+// Access rule setting constants.
+const (
+	AccessRuleSettingURL      = "url"
+	AccessRuleSettingGroup    = "group"
+	AccessRuleSettingUser     = "user"
+	AccessRuleSettingClientIP = "clientip"
+	AccessRuleSettingCountry  = "country"
+	AccessRuleSettingTime     = "time"
+	AccessRuleSettingMethod   = "method"
+)
+
+// Service type integer constants.
+const (
+	ServiceTypeWAFInt = 1 + iota
+	ServiceTypeAccelerationInt
+	ServiceTypeAVInt
+	ServiceTypeIPSInt
+	ServiceTypeSLBInt
+	ServiceTypeAccessCtrlInt
+	ServiceTypeRewriteInt
+)
+
+// Admin state, rule action, operator, and rule status constants.
+const (
+	AdminStateEnabled = 1
+	OperatorIs        = "=="
+	OperatorIsNot     = "!="
+	RuleOn            = "on"
+	RuleOff           = "off"
+)
