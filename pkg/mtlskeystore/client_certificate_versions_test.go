@@ -274,6 +274,339 @@ func TestGetClientCertificateVersions(t *testing.T) {
 				},
 			},
 		},
+		"200 - Successful get client certificate versions with associated properties and property associations": {
+			request: ListClientCertificateVersionsRequest{
+				CertificateID:               123,
+				IncludeAssociatedProperties: true,
+				IncludeAssociations:         true,
+			},
+			responseStatus: http.StatusOK,
+			expectedPath:   "/mtls-origin-keystore/v1/client-certificates/123/versions?includeAssociatedProperties=true&includeAssociations=true",
+			responseBody: `{
+			  "versions": [
+				{
+				  "certificateBlock": {
+					"certificate": "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+					"keyAlgorithm": "RSA",
+					"trustChain": "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----"
+				  },
+				  "createdBy": "jperez",
+				  "createdDate": "2024-05-21T04:35:20Z",
+				  "expiryDate": "2024-08-21T04:35:21Z",
+				  "issuedDate": "2024-05-21T04:35:21Z",
+				  "issuer": "1360 Account CA G366",
+				  "keyAlgorithm": "RSA",
+				  "keySizeInBytes": "2048",
+				  "signatureAlgorithm": "SHA256_WITH_RSA",
+				  "status": "DEPLOYMENT_PENDING",
+				  "subject": "/C=US/O=Akamai Technologies/OU=KMI/CN=/",
+				  "validation": {
+					"errors": [],
+					"warnings": []
+				  },
+				  "version": 4,
+				  "versionGuid": "13d16e57-22fa-4475-af0a-b2b745115128",
+				  "associations": {
+					"properties": [
+					  {
+						"assetId": 111111,
+						"groupId": 222222,
+						"propertyName": "sales.west",
+						"propertyVersion": 70
+					  }
+					]
+				  }
+				}
+			  ]
+			}`,
+			expectedResponse: &ListClientCertificateVersionsResponse{
+				Versions: []ClientCertificateVersion{
+					{
+						Version:     4,
+						VersionGUID: "13d16e57-22fa-4475-af0a-b2b745115128",
+						CertificateBlock: &CertificateBlock{
+							Certificate:  "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+							KeyAlgorithm: "RSA",
+							TrustChain:   "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+						},
+						CreatedBy:          "jperez",
+						CreatedDate:        test.NewTimeFromString(t, "2024-05-21T04:35:20Z"),
+						ExpiryDate:         ptr.To(test.NewTimeFromString(t, "2024-08-21T04:35:21Z")),
+						IssuedDate:         ptr.To(test.NewTimeFromString(t, "2024-05-21T04:35:21Z")),
+						Issuer:             ptr.To("1360 Account CA G366"),
+						KeyAlgorithm:       "RSA",
+						KeySizeInBytes:     ptr.To("2048"),
+						SignatureAlgorithm: ptr.To("SHA256_WITH_RSA"),
+						Status:             "DEPLOYMENT_PENDING",
+						Subject:            ptr.To("/C=US/O=Akamai Technologies/OU=KMI/CN=/"),
+						Validation: ValidationResult{
+							Errors:   []ValidationDetail{},
+							Warnings: []ValidationDetail{},
+						},
+						Associations: &CertificateVersionAssociations{
+							Properties: []AssociatedProperty{
+								{
+									AssetID:         111111,
+									GroupID:         222222,
+									PropertyName:    "sales.west",
+									PropertyVersion: 70,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		"200 - Successful get client certificate versions with property associations": {
+			request: ListClientCertificateVersionsRequest{
+				CertificateID:       123,
+				IncludeAssociations: true,
+			},
+			responseStatus: http.StatusOK,
+			expectedPath:   "/mtls-origin-keystore/v1/client-certificates/123/versions?includeAssociations=true",
+			responseBody: `{
+			  "versions": [
+				{
+				  "certificateBlock": {
+					"certificate": "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+					"keyAlgorithm": "RSA",
+					"trustChain": "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----"
+				  },
+				  "createdBy": "jperez",
+				  "createdDate": "2024-05-21T04:35:20Z",
+				  "keyAlgorithm": "RSA",
+				  "status": "DEPLOYED",
+				  "version": 4,
+				  "versionGuid": "13d16e57-22fa-4475-af0a-b2b745115128",
+				  "validation": {"errors": [], "warnings": []},
+				  "associations": {
+					"properties": [
+					  {
+						"assetId": 111111,
+						"groupId": 222222,
+						"propertyName": "sales.west",
+						"propertyVersion": 70
+					  }
+					]
+				  }
+				}
+			  ]
+			}`,
+			expectedResponse: &ListClientCertificateVersionsResponse{
+				Versions: []ClientCertificateVersion{
+					{
+						Version:     4,
+						VersionGUID: "13d16e57-22fa-4475-af0a-b2b745115128",
+						CertificateBlock: &CertificateBlock{
+							Certificate:  "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+							KeyAlgorithm: "RSA",
+							TrustChain:   "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+						},
+						CreatedBy:    "jperez",
+						CreatedDate:  test.NewTimeFromString(t, "2024-05-21T04:35:20Z"),
+						KeyAlgorithm: "RSA",
+						Status:       "DEPLOYED",
+						Validation: ValidationResult{
+							Errors:   []ValidationDetail{},
+							Warnings: []ValidationDetail{},
+						},
+						Associations: &CertificateVersionAssociations{
+							Properties: []AssociatedProperty{
+								{
+									AssetID:         111111,
+									GroupID:         222222,
+									PropertyName:    "sales.west",
+									PropertyVersion: 70,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		"200 - Successful get client certificate versions with environment associations": {
+			request: ListClientCertificateVersionsRequest{
+				CertificateID:       123,
+				IncludeAssociations: true,
+			},
+			responseStatus: http.StatusOK,
+			expectedPath:   "/mtls-origin-keystore/v1/client-certificates/123/versions?includeAssociations=true",
+			responseBody: `{
+			  "versions": [
+				{
+				  "certificateBlock": {
+					"certificate": "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+					"keyAlgorithm": "RSA",
+					"trustChain": "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----"
+				  },
+				  "createdBy": "jperez",
+				  "createdDate": "2024-05-21T04:35:20Z",
+				  "keyAlgorithm": "RSA",
+				  "status": "DEPLOYED",
+				  "version": 4,
+				  "versionGuid": "13d16e57-22fa-4475-af0a-b2b745115128",
+				  "validation": {"errors": [], "warnings": []},
+				  "associations": {
+					"environments": [
+					  {
+						"workspaceName": "my-site-ws1",
+						"environmentName": "my-prod-env-1",
+						"environmentVersion": 2
+					  }
+					]
+				  }
+				}
+			  ]
+			}`,
+			expectedResponse: &ListClientCertificateVersionsResponse{
+				Versions: []ClientCertificateVersion{
+					{
+						Version:     4,
+						VersionGUID: "13d16e57-22fa-4475-af0a-b2b745115128",
+						CertificateBlock: &CertificateBlock{
+							Certificate:  "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+							KeyAlgorithm: "RSA",
+							TrustChain:   "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+						},
+						CreatedBy:    "jperez",
+						CreatedDate:  test.NewTimeFromString(t, "2024-05-21T04:35:20Z"),
+						KeyAlgorithm: "RSA",
+						Status:       "DEPLOYED",
+						Validation: ValidationResult{
+							Errors:   []ValidationDetail{},
+							Warnings: []ValidationDetail{},
+						},
+						Associations: &CertificateVersionAssociations{
+							Environments: []DeliveryManagerEnvironment{
+								{
+									WorkspaceName:      "my-site-ws1",
+									EnvironmentName:    "my-prod-env-1",
+									EnvironmentVersion: 2,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		"200 - Successful get client certificate versions with property and environment associations": {
+			request: ListClientCertificateVersionsRequest{
+				CertificateID:       123,
+				IncludeAssociations: true,
+			},
+			responseStatus: http.StatusOK,
+			expectedPath:   "/mtls-origin-keystore/v1/client-certificates/123/versions?includeAssociations=true",
+			responseBody: `{
+			  "versions": [
+				{
+				  "certificateBlock": {
+					"certificate": "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+					"keyAlgorithm": "RSA",
+					"trustChain": "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----"
+				  },
+				  "createdBy": "jperez",
+				  "createdDate": "2024-05-21T04:35:20Z",
+				  "keyAlgorithm": "RSA",
+				  "status": "DEPLOYED",
+				  "version": 4,
+				  "versionGuid": "13d16e57-22fa-4475-af0a-b2b745115128",
+				  "validation": {"errors": [], "warnings": []},
+				  "associations": {
+					"properties": [
+					  {
+						"assetId": 111111,
+						"groupId": 222222,
+						"propertyName": "sales.west",
+						"propertyVersion": 70
+					  }
+					],
+					"environments": [
+					  {
+						"workspaceName": "my-site-ws1",
+						"environmentName": "my-prod-env-1",
+						"environmentVersion": 2
+					  }
+					]
+				  }
+				}
+			  ]
+			}`,
+			expectedResponse: &ListClientCertificateVersionsResponse{
+				Versions: []ClientCertificateVersion{
+					{
+						Version:     4,
+						VersionGUID: "13d16e57-22fa-4475-af0a-b2b745115128",
+						CertificateBlock: &CertificateBlock{
+							Certificate:  "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+							KeyAlgorithm: "RSA",
+							TrustChain:   "-----BEGIN CERTIFICATE-----....-----END CERTIFICATE-----",
+						},
+						CreatedBy:    "jperez",
+						CreatedDate:  test.NewTimeFromString(t, "2024-05-21T04:35:20Z"),
+						KeyAlgorithm: "RSA",
+						Status:       "DEPLOYED",
+						Validation: ValidationResult{
+							Errors:   []ValidationDetail{},
+							Warnings: []ValidationDetail{},
+						},
+						Associations: &CertificateVersionAssociations{
+							Properties: []AssociatedProperty{
+								{
+									AssetID:         111111,
+									GroupID:         222222,
+									PropertyName:    "sales.west",
+									PropertyVersion: 70,
+								},
+							},
+							Environments: []DeliveryManagerEnvironment{
+								{
+									WorkspaceName:      "my-site-ws1",
+									EnvironmentName:    "my-prod-env-1",
+									EnvironmentVersion: 2,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		"200 - Successful get client certificate versions with associations - no associations": {
+			request: ListClientCertificateVersionsRequest{
+				CertificateID:       123,
+				IncludeAssociations: true,
+			},
+			responseStatus: http.StatusOK,
+			expectedPath:   "/mtls-origin-keystore/v1/client-certificates/123/versions?includeAssociations=true",
+			responseBody: `{
+			  "versions": [
+				{
+				  "createdBy": "jperez",
+				  "createdDate": "2024-05-21T04:35:20Z",
+				  "keyAlgorithm": "RSA",
+				  "status": "DEPLOYED",
+				  "version": 4,
+				  "versionGuid": "13d16e57-22fa-4475-af0a-b2b745115128",
+				  "validation": {"errors": [], "warnings": []}
+				}
+			  ]
+			}`,
+			expectedResponse: &ListClientCertificateVersionsResponse{
+				Versions: []ClientCertificateVersion{
+					{
+						Version:      4,
+						VersionGUID:  "13d16e57-22fa-4475-af0a-b2b745115128",
+						CreatedBy:    "jperez",
+						CreatedDate:  test.NewTimeFromString(t, "2024-05-21T04:35:20Z"),
+						KeyAlgorithm: "RSA",
+						Status:       "DEPLOYED",
+						Validation: ValidationResult{
+							Errors:   []ValidationDetail{},
+							Warnings: []ValidationDetail{},
+						},
+					},
+				},
+			},
+		},
 		"Validation error - missing CertificateID": {
 			request: ListClientCertificateVersionsRequest{},
 			withError: func(t *testing.T, err error) {

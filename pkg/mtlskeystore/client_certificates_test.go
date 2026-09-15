@@ -660,6 +660,7 @@ func TestMTLS_Keystore_ListClientCertificates(t *testing.T) {
 {
 	"certificates": [
 		{
+			"associationsCount": 3,
 			"certificateId": 1234,
 			"certificateName": "test-certificate1",
 			"createdBy": "jsmith",
@@ -670,11 +671,13 @@ func TestMTLS_Keystore_ListClientCertificates(t *testing.T) {
 				"jsmith@akamai.com",
 				"jkowalski@akamai.com"
 			  ],
+			"propertiesCount": 2,
 			"secureNetwork": "STANDARD_TLS",
 			"signer": "AKAMAI",
 			"subject": "/C=US/O=Akamai Technologies, Inc./OU=123 test-contract 12345/CN=test-certificate1"
 		},
 		{
+			"associationsCount": 0,
 			"certificateId": 12345,
 			"certificateName": "test-certificate2",
 			"createdBy": "jsmith",
@@ -685,6 +688,7 @@ func TestMTLS_Keystore_ListClientCertificates(t *testing.T) {
 				"jsmith@akamai.com",
 				"jkowalski@akamai.com"
 			  ],
+			"propertiesCount": 0,
 			"secureNetwork": "STANDARD_TLS",
 			"signer": "AKAMAI",
 			"subject": "/C=US/O=Akamai Technologies, Inc./OU=123 test-contract 12345/CN=test-certificate2"
@@ -710,6 +714,8 @@ func TestMTLS_Keystore_ListClientCertificates(t *testing.T) {
 							Signer:        "AKAMAI",
 							Subject:       "/C=US/O=Akamai Technologies, Inc./OU=123 test-contract 12345/CN=test-certificate1",
 						},
+						AssociationsCount: 3,
+						PropertiesCount:   2,
 					},
 					{
 						Certificate: Certificate{
@@ -726,6 +732,87 @@ func TestMTLS_Keystore_ListClientCertificates(t *testing.T) {
 							SecureNetwork: "STANDARD_TLS",
 							Signer:        "AKAMAI",
 							Subject:       "/C=US/O=Akamai Technologies, Inc./OU=123 test-contract 12345/CN=test-certificate2",
+						},
+					},
+				},
+			},
+		},
+		"200 OK including versions with present, absent, and null expiry dates": {
+			request: ListClientCertificatesRequest{
+				IncludeVersions: true,
+			},
+			responseStatus: http.StatusOK,
+			responseBody: `
+{
+	"certificates": [
+		{
+			"associationsCount": 2,
+			"certificateId": 27526,
+			"certificateName": "DevExpAutomatedTest-xBFOAS",
+			"signer": "AKAMAI",
+			"secureNetwork": "STANDARD_TLS",
+			"geography": "CORE",
+			"keyAlgorithm": "RSA",
+			"subject": "/C=US/O=Akamai Technologies, Inc./OU=123 test-contract 12345/CN=test-certificate",
+			"propertiesCount": 1,
+			"notificationEmails": [
+				"no-mail@akamai.com"
+			],
+			"createdDate": "2026-08-12T13:01:49Z",
+			"versions": [
+				{
+					"associationsCount": 2,
+					"expiryDate": "2026-11-10T13:52:18Z",
+					"propertiesCount": 1,
+					"version": 2
+				},
+				{
+					"associationsCount": 0,
+					"propertiesCount": 0,
+					"version": 3
+				},
+				{
+					"associationsCount": 0,
+					"expiryDate": null,
+					"propertiesCount": 0,
+					"version": 4
+				}
+			],
+			"createdBy": "dl-terraform-dev+5"
+		}
+	]
+}`,
+			expectedPath: "/mtls-origin-keystore/v1/client-certificates?includeVersions=true",
+			expectedResponse: &ListClientCertificatesResponse{
+				Certificates: []ListClientCertificatesResponseItem{
+					{
+						Certificate: Certificate{
+							CertificateID:      27526,
+							CertificateName:    "DevExpAutomatedTest-xBFOAS",
+							Signer:             "AKAMAI",
+							SecureNetwork:      "STANDARD_TLS",
+							Geography:          "CORE",
+							KeyAlgorithm:       "RSA",
+							Subject:            "/C=US/O=Akamai Technologies, Inc./OU=123 test-contract 12345/CN=test-certificate",
+							NotificationEmails: []string{"no-mail@akamai.com"},
+							CreatedDate:        test.NewTimeFromString(t, "2026-08-12T13:01:49Z"),
+							CreatedBy:          "dl-terraform-dev+5",
+						},
+						AssociationsCount: 2,
+						PropertiesCount:   1,
+						Versions: []ClientCertificateVersionSummary{
+							{
+								AssociationsCount: 2,
+								ExpiryDate:        ptr.To(test.NewTimeFromString(t, "2026-11-10T13:52:18Z")),
+								PropertiesCount:   1,
+								Version:           2,
+							},
+							{
+								Version: 3,
+							},
+							{
+								Version: 4,
+							},
 						},
 					},
 				},
