@@ -23,6 +23,7 @@
   * Added support for Delivery Manager environments and certificate version associations in [`ListClientCertificateVersions`](https://techdocs.akamai.com/mtls-origin-keystore/reference/get-client-cert-versions).
   * Extended `ListClientCertificateVersionsRequest` with the `IncludeAssociations` field and `ClientCertificateVersion` with the `Associations` field, which uses the new `CertificateVersionAssociations` and `DeliveryManagerEnvironment` types. 
     When both `IncludeAssociations` and `IncludeAssociatedProperties` are true, the API returns associations in the `Associations` field; use `IncludeAssociatedProperties` alone to receive the legacy `AssociatedProperties` field.
+  * Extended `DeliveryManagerEnvironment` with the `WorkspaceDisplayName` and `EnvironmentDisplayName` fields.
   * Extended [`ListClientCertificates`](https://techdocs.akamai.com/mtls-origin-keystore/reference/get-client-certs) with `ListClientCertificatesRequest.IncludeVersions` and `ListClientCertificatesResponseItem.Versions`.
     `ListClientCertificatesResponseItem` also exposes association and legacy property usage counts.
     When enabled, `Versions` contains `ClientCertificateVersionSummary` values with association and property usage counts, expiry dates, and version numbers.

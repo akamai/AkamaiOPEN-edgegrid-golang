@@ -263,10 +263,16 @@ type (
 		PropertyVersion int64 `json:"propertyVersion"`
 	}
 
-	// DeliveryManagerEnvironment represents a Delivery Manager environment associated with a client certificate version.
-	DeliveryManagerEnvironment struct {
+	// AssociatedEnvironment represents a Delivery Manager environment associated with a client certificate version.
+	AssociatedEnvironment struct {
+		// WorkspaceDisplayName is the display name of the Delivery Manager workspace.
+		WorkspaceDisplayName *string `json:"workspaceDisplayName"`
+
 		// WorkspaceName is the name of the Delivery Manager workspace.
 		WorkspaceName string `json:"workspaceName"`
+
+		// EnvironmentDisplayName is the display name of the Delivery Manager environment.
+		EnvironmentDisplayName *string `json:"environmentDisplayName"`
 
 		// EnvironmentName is the name of the Delivery Manager environment.
 		EnvironmentName string `json:"environmentName"`
@@ -282,7 +288,7 @@ type (
 		Properties []AssociatedProperty `json:"properties"`
 
 		// Environments contains the Delivery Manager environments associated with the certificate version.
-		Environments []DeliveryManagerEnvironment `json:"environments"`
+		Environments []AssociatedEnvironment `json:"environments"`
 	}
 
 	// CertificateVersionStatus represents the state of client certificate version.

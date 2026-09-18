@@ -449,7 +449,9 @@ func TestGetClientCertificateVersions(t *testing.T) {
 				  "associations": {
 					"environments": [
 					  {
+						"workspaceDisplayName": "My Site Workspace",
 						"workspaceName": "my-site-ws1",
+						"environmentDisplayName": "My Production Environment",
 						"environmentName": "my-prod-env-1",
 						"environmentVersion": 2
 					  }
@@ -477,11 +479,13 @@ func TestGetClientCertificateVersions(t *testing.T) {
 							Warnings: []ValidationDetail{},
 						},
 						Associations: &CertificateVersionAssociations{
-							Environments: []DeliveryManagerEnvironment{
+							Environments: []AssociatedEnvironment{
 								{
-									WorkspaceName:      "my-site-ws1",
-									EnvironmentName:    "my-prod-env-1",
-									EnvironmentVersion: 2,
+									WorkspaceDisplayName:   ptr.To("My Site Workspace"),
+									WorkspaceName:          "my-site-ws1",
+									EnvironmentDisplayName: ptr.To("My Production Environment"),
+									EnvironmentName:        "my-prod-env-1",
+									EnvironmentVersion:     2,
 								},
 							},
 						},
@@ -558,7 +562,7 @@ func TestGetClientCertificateVersions(t *testing.T) {
 									PropertyVersion: 70,
 								},
 							},
-							Environments: []DeliveryManagerEnvironment{
+							Environments: []AssociatedEnvironment{
 								{
 									WorkspaceName:      "my-site-ws1",
 									EnvironmentName:    "my-prod-env-1",
