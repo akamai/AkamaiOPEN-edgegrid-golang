@@ -174,8 +174,6 @@ func TestSentinelErrorsIs(t *testing.T) {
 		"ErrDeleteRegistrationToken": ErrDeleteRegistrationToken,
 		// appbundle.go
 		"ErrGetAppBundles": ErrGetAppBundles,
-		// tls_cipher_suites.go
-		"ErrGetTLSCipherSuites": ErrGetTLSCipherSuites,
 		// pops.go
 		"ErrGetPops": ErrGetPops,
 	}

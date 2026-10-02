@@ -60,15 +60,6 @@ func (m *Mock) ListIDPDirectories(ctx context.Context, params ListIDPDirectories
 	return args.Get(0).(*ListIDPDirectoriesResponse), args.Error(1)
 }
 
-// GetTLSCipherSuites retrieves TLS cipher suites for a specific application.
-func (m *Mock) GetTLSCipherSuites(ctx context.Context, params GetTLSCipherSuitesRequest) (*GetTLSCipherSuitesResponse, error) {
-	args := m.Called(ctx, params)
-	if args.Get(0) == nil {
-		return nil, args.Error(1)
-	}
-	return args.Get(0).(*GetTLSCipherSuitesResponse), args.Error(1)
-}
-
 // ListApplications retrieves a page of applications.
 func (m *Mock) ListApplications(ctx context.Context, params ListApplicationsRequest) (*ListApplicationsResponse, error) {
 	args := m.Called(ctx, params)

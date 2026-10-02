@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
@@ -32,7 +31,7 @@ type (
 		Agents []string `json:"agents"`
 
 		// ExpiresAt is the timestamp at which the token expires.
-		ExpiresAt time.Time `json:"expires_at"`
+		ExpiresAt Timestamp `json:"expires_at"`
 
 		// ImageURL is the URL of the QR code or embedded image for the token.
 		ImageURL string `json:"image_url"`
@@ -47,7 +46,7 @@ type (
 		TokenSuffix string `json:"token_suffix"`
 
 		// ModifiedAt is the timestamp of the last modification to the token.
-		ModifiedAt time.Time `json:"modified_at"`
+		ModifiedAt Timestamp `json:"modified_at"`
 
 		// GenerateEmbeddedImg indicates whether an embedded QR image should be generated.
 		GenerateEmbeddedImg bool `json:"generate_embedded_img"`
@@ -80,7 +79,7 @@ type (
 		MaxUse int64 `json:"max_use"`
 
 		// ExpiresAt is the timestamp at which the new token will expire.
-		ExpiresAt time.Time `json:"expires_at"`
+		ExpiresAt Timestamp `json:"expires_at"`
 
 		// ConnectorPool is the UUID of the connector pool to associate with the token.
 		ConnectorPool string `json:"connector_pool"`
@@ -115,7 +114,7 @@ func (r CreateRegistrationTokenRequest) Validate() error {
 		"Name":          validation.Validate(r.Name, validation.Required),
 		"ConnectorPool": validation.Validate(r.ConnectorPool, validation.Required),
 		"ExpiresAt": validation.Validate(r.ExpiresAt, validation.By(func(value any) error {
-			expiresAt, ok := value.(time.Time)
+			expiresAt, ok := value.(Timestamp)
 			if !ok || expiresAt.IsZero() {
 				return errors.New("cannot be blank")
 			}

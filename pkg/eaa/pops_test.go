@@ -181,10 +181,10 @@ func TestListPops(t *testing.T) {
 			}`,
 			mockStatusCode: http.StatusOK,
 			expectedResult: &ListPopsResponse{Pops: []Pop{{
-				CreatedAt:           time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
+				CreatedAt:           Timestamp{time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)},
 				Description:         ptr.To("Primary US East POP"),
 				Facility:            "amazon",
-				ModifiedAt:          time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC),
+				ModifiedAt:          Timestamp{time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC)},
 				Name:                "US East Full",
 				PopCategory:         []string{"shared", "primary"},
 				PopType:             "shared",

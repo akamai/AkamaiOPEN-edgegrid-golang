@@ -49,11 +49,13 @@ func TestListIDPs(t *testing.T) {
 				},
 			},
 		},
-		"successful list IDPs with all fields": {
+		"successful list IDPs with pagination links": {
 			params: ListIDPsRequest{
 				ContractID: "G-12345",
 			},
 			responseCode: http.StatusOK,
+			// The listing reports an IDP's directories as `directory_list`, a flat
+			// array of UUIDs with no names or groups.
 			responseBody: `{
 				"meta": {
 					"total_count": 1,
@@ -66,16 +68,7 @@ func TestListIDPs(t *testing.T) {
 					{
 						"name": "Full IDP",
 						"uuid_url": "idp-full-uuid",
-						"directories_list": [
-							{
-								"name": "Corp Directory",
-								"uuid_url": "dir-uuid-1",
-								"groups": [
-									{"name": "Engineering", "uuid_url": "group-uuid-1"},
-									{"name": "Sales", "uuid_url": "group-uuid-2"}
-								]
-							}
-						]
+						"directory_list": ["dir-uuid-1", "dir-uuid-2"]
 					}
 				]
 			}`,
@@ -89,18 +82,9 @@ func TestListIDPs(t *testing.T) {
 				},
 				IDPs: []IDPData{
 					{
-						Name:    "Full IDP",
-						UUIDURL: "idp-full-uuid",
-						Directories: []DirectoryData{
-							{
-								Name: "Corp Directory",
-								UUID: "dir-uuid-1",
-								Groups: []GroupData{
-									{Name: "Engineering", UUIDURL: "group-uuid-1"},
-									{Name: "Sales", UUIDURL: "group-uuid-2"},
-								},
-							},
-						},
+						Name:           "Full IDP",
+						UUIDURL:        "idp-full-uuid",
+						DirectoryUUIDs: []string{"dir-uuid-1", "dir-uuid-2"},
 					},
 				},
 			},
@@ -278,6 +262,48 @@ func TestListIDPDirectories(t *testing.T) {
 				Directories: []DirectoryData{
 					{Name: "Sales Directory", UUID: "dir-uuid-1"},
 					{Name: "Engineering Directory", UUID: "dir-uuid-2"},
+				},
+			},
+		},
+		"successful list IDP directories with groups": {
+			params: ListIDPDirectoriesRequest{
+				IDPUUID:    "idp-uuid-123",
+				ContractID: "G-12345",
+			},
+			responseCode: http.StatusOK,
+			// Groups are only attached because the request sets expand=true.
+			responseBody: `{
+				"meta": {
+					"total_count": 1,
+					"limit": 20,
+					"offset": 0
+				},
+				"objects": [
+					{
+						"name": "Corp Directory",
+						"uuid_url": "dir-uuid-1",
+						"groups": [
+							{"name": "Engineering", "uuid_url": "group-uuid-1"},
+							{"name": "Sales", "uuid_url": "group-uuid-2"}
+						]
+					}
+				]
+			}`,
+			expectedResult: &ListIDPDirectoriesResponse{
+				Meta: PaginationMeta{
+					TotalCount: 1,
+					Limit:      20,
+					Offset:     0,
+				},
+				Directories: []DirectoryData{
+					{
+						Name: "Corp Directory",
+						UUID: "dir-uuid-1",
+						Groups: []GroupData{
+							{Name: "Engineering", UUIDURL: "group-uuid-1"},
+							{Name: "Sales", UUIDURL: "group-uuid-2"},
+						},
+					},
 				},
 			},
 		},

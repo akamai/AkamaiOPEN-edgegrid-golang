@@ -107,12 +107,12 @@ func TestGetRegistrationTokens(t *testing.T) {
 					MaxUse:              10,
 					ConnectorPool:       "pool-all",
 					Agents:              []string{"agent-1", "agent-2"},
-					ExpiresAt:           time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC),
+					ExpiresAt:           Timestamp{time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)},
 					ImageURL:            "https://example.com/qr.png",
 					Token:               "tok-secret-123",
 					UsedCount:           3,
 					TokenSuffix:         "xyz",
-					ModifiedAt:          time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC),
+					ModifiedAt:          Timestamp{time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)},
 					GenerateEmbeddedImg: true,
 				}},
 			},
@@ -338,7 +338,7 @@ func TestCreateRegistrationToken(t *testing.T) {
 		token, err := client.CreateRegistrationToken(context.Background(), CreateRegistrationTokenRequest{
 			Name:                "bootstrap-token",
 			MaxUse:              5,
-			ExpiresAt:           time.Date(2026, time.April, 1, 0, 0, 0, 0, time.UTC),
+			ExpiresAt:           Timestamp{time.Date(2026, time.April, 1, 0, 0, 0, 0, time.UTC)},
 			ConnectorPool:       "pool-123",
 			GenerateEmbeddedImg: true,
 		})
@@ -405,7 +405,7 @@ func TestCreateRegistrationToken(t *testing.T) {
 				result, err := client.CreateRegistrationToken(context.Background(), CreateRegistrationTokenRequest{
 					Name:          "test-token",
 					ConnectorPool: "pool-uuid-123",
-					ExpiresAt:     time.Now().AddDate(0, 0, 30),
+					ExpiresAt:     Timestamp{time.Now().AddDate(0, 0, 30)},
 				})
 				require.Error(t, err)
 				requireRootError(t, err, ErrCreateRegistrationToken)
@@ -425,7 +425,7 @@ func TestCreateRegistrationToken(t *testing.T) {
 
 		token, err := client.CreateRegistrationToken(context.Background(), CreateRegistrationTokenRequest{
 			ConnectorPool: "pool-123",
-			ExpiresAt:     time.Now().AddDate(0, 0, 30),
+			ExpiresAt:     Timestamp{time.Now().AddDate(0, 0, 30)},
 		})
 		requireValidationError(t, err, ErrCreateRegistrationToken, "Name")
 		assert.Nil(t, token)
@@ -442,7 +442,7 @@ func TestCreateRegistrationToken(t *testing.T) {
 
 		token, err := client.CreateRegistrationToken(context.Background(), CreateRegistrationTokenRequest{
 			Name:      "test-token",
-			ExpiresAt: time.Now().AddDate(0, 0, 30),
+			ExpiresAt: Timestamp{time.Now().AddDate(0, 0, 30)},
 		})
 		requireValidationError(t, err, ErrCreateRegistrationToken, "ConnectorPool")
 		assert.Nil(t, token)

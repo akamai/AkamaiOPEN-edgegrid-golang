@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
@@ -48,10 +47,10 @@ type (
 		CertType int64 `json:"cert_type"`
 
 		// ExpiredAt is the timestamp when the certificate expires.
-		ExpiredAt time.Time `json:"expired_at"`
+		ExpiredAt Timestamp `json:"expired_at"`
 
 		// CreatedAt is the timestamp when the certificate was created.
-		CreatedAt time.Time `json:"created_at"`
+		CreatedAt Timestamp `json:"created_at"`
 
 		// Associated indicates whether the certificate is associated with any application or IDP.
 		// This field is only returned when the DecoupleCertAppFeatureKey feature flag is enabled.
@@ -82,7 +81,7 @@ type (
 		CN string `json:"cn"`
 
 		// CreatedAt is the timestamp when the certificate was created.
-		CreatedAt time.Time `json:"created_at"`
+		CreatedAt Timestamp `json:"created_at"`
 
 		// DaysLeft is the number of days remaining before the certificate expires.
 		DaysLeft int64 `json:"days_left"`
@@ -94,19 +93,19 @@ type (
 		DirCount int64 `json:"dir_count"`
 
 		// ExpiredAt is the timestamp when the certificate expires.
-		ExpiredAt time.Time `json:"expired_at"`
+		ExpiredAt Timestamp `json:"expired_at"`
 
 		// HostName is the host name for which the certificate was issued.
 		HostName *string `json:"host_name"`
 
 		// IssuedAt is the timestamp when the certificate was issued.
-		IssuedAt time.Time `json:"issued_at"`
+		IssuedAt Timestamp `json:"issued_at"`
 
 		// Issuer is the distinguished name of the certificate issuer.
 		Issuer string `json:"issuer"`
 
 		// ModifiedAt is the timestamp when the certificate was last modified.
-		ModifiedAt time.Time `json:"modified_at"`
+		ModifiedAt Timestamp `json:"modified_at"`
 
 		// Name is the display name of the certificate.
 		Name string `json:"name"`

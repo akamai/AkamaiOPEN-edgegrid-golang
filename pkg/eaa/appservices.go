@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
@@ -103,7 +102,7 @@ type (
 		MergeGlobal bool `json:"merge_global"`
 
 		// ModifiedAt is the timestamp marking the last rule modification.
-		ModifiedAt time.Time `json:"modified_at"`
+		ModifiedAt Timestamp `json:"modified_at"`
 
 		// Name is the rule name.
 		Name string `json:"name"`

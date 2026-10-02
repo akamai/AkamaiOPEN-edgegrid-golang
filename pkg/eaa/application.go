@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
@@ -307,7 +306,7 @@ type (
 		CName *string `json:"cname"`
 
 		// CreatedAt is the timestamp when the application was created.
-		CreatedAt time.Time `json:"created_at"`
+		CreatedAt Timestamp `json:"created_at"`
 
 		// Description is the human-readable description of the application.
 		Description *string `json:"description"`
@@ -325,7 +324,7 @@ type (
 		Host *string `json:"host"`
 
 		// ModifiedAt is the timestamp when the application was last modified.
-		ModifiedAt time.Time `json:"modified_at"`
+		ModifiedAt Timestamp `json:"modified_at"`
 
 		// Name is the display name of the application.
 		Name string `json:"name"`
@@ -377,6 +376,9 @@ type (
 
 		// TLSSuiteName is the name of the selected TLS cipher suite.
 		TLSSuiteName *string `json:"tls_suite_name"`
+
+		// TLSCipherSuite is a map of cipher suite names to their configurations.
+		TLSCipherSuite map[string]TLSCipherSuite `json:"tls_cipher_suite"`
 
 		// TunnelInternalHosts is the list of internal tunnel host configurations.
 		TunnelInternalHosts []TunnelInternalHost `json:"tunnel_internal_hosts"`

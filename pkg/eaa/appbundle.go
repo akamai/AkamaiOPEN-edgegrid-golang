@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
@@ -22,7 +21,7 @@ type (
 		AppDetails []AppBundleDetail `json:"app_details"`
 
 		// CreatedAt is the timestamp when the bundle was created.
-		CreatedAt time.Time `json:"created_at"`
+		CreatedAt Timestamp `json:"created_at"`
 
 		// Description is the human-readable description of the bundle.
 		Description string `json:"description"`
@@ -31,7 +30,7 @@ type (
 		GroupApps []string `json:"group_apps"`
 
 		// ModifiedAt is the timestamp when the bundle was last modified.
-		ModifiedAt time.Time `json:"modified_at"`
+		ModifiedAt Timestamp `json:"modified_at"`
 
 		// Name is the display name of the application bundle.
 		Name string `json:"name"`

@@ -89,11 +89,6 @@ type (
 		// See: https://techdocs.akamai.com/eaa-api/reference/delete-app
 		DeleteApplication(ctx context.Context, params DeleteApplicationRequest) error
 
-		// GetTLSCipherSuites retrieves TLS cipher suites for a specific application.
-		//
-		// TODO: update techdocs
-		GetTLSCipherSuites(ctx context.Context, params GetTLSCipherSuitesRequest) (*GetTLSCipherSuitesResponse, error)
-
 		// ListAppIDPMembership retrieves IDP membership for an application.
 		//
 		// TODO: update techdocs

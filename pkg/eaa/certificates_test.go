@@ -12,13 +12,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func mustParseTime(t *testing.T, value string) time.Time {
+func mustParseTime(t *testing.T, value string) Timestamp {
 	t.Helper()
 
 	parsed, err := time.Parse(time.RFC3339, value)
 	require.NoError(t, err)
 
-	return parsed
+	return Timestamp{parsed}
 }
 
 func TestListCertificates(t *testing.T) {

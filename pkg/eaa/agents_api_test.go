@@ -731,7 +731,6 @@ func TestGetConnector(t *testing.T) {
 			uuidURL: "all-fields-uuid",
 			handler: func(w http.ResponseWriter, r *http.Request) {
 				assert.Equal(t, http.MethodGet, r.Method)
-				lastCheckin := time.Date(2024, 6, 15, 10, 30, 0, 0, time.UTC)
 				connector := Connector{
 					Name:                  "Full Connector",
 					ActivationCode:        ptr.To("act-code-123"),
@@ -752,7 +751,7 @@ func TestGetConnector(t *testing.T) {
 					GeoLocation:           ptr.To("US-East"),
 					Hostname:              ptr.To("connector1.internal.com"),
 					IPAddr:                ptr.To("10.0.1.100"),
-					LastCheckin:           &lastCheckin,
+					LastCheckin:           ptr.To(Timestamp{time.Date(2024, 6, 15, 10, 30, 0, 0, time.UTC)}),
 					LoadStatus:            ptr.To("normal"),
 					MAC:                   ptr.To("00:1A:2B:3C:4D:5E"),
 					ManualOverride:        true,
@@ -800,7 +799,7 @@ func TestGetConnector(t *testing.T) {
 				assert.Equal(t, ptr.To("US-East"), c.GeoLocation)
 				assert.Equal(t, ptr.To("connector1.internal.com"), c.Hostname)
 				assert.Equal(t, ptr.To("10.0.1.100"), c.IPAddr)
-				assert.Equal(t, time.Date(2024, 6, 15, 10, 30, 0, 0, time.UTC), *c.LastCheckin)
+				assert.Equal(t, Timestamp{time.Date(2024, 6, 15, 10, 30, 0, 0, time.UTC)}, *c.LastCheckin)
 				assert.Equal(t, ptr.To("normal"), c.LoadStatus)
 				assert.Equal(t, ptr.To("00:1A:2B:3C:4D:5E"), c.MAC)
 				assert.True(t, c.ManualOverride)

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
@@ -85,7 +84,7 @@ type (
 		IPAddr *string `json:"ip_addr"`
 
 		// LastCheckin is the timestamp of the last check-in.
-		LastCheckin *time.Time `json:"last_checkin"`
+		LastCheckin *Timestamp `json:"last_checkin"`
 
 		// LoadStatus is the current load status.
 		LoadStatus *string `json:"load_status"`

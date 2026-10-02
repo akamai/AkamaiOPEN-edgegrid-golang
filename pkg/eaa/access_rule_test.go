@@ -148,7 +148,7 @@ func TestAccessRule_CreateAccessRule(t *testing.T) {
 		Description: nil,
 		GlobalRule:  false,
 		MergeGlobal: true,
-		ModifiedAt:  time.Date(2023, 6, 19, 7, 20, 19, 750670000, time.UTC),
+		ModifiedAt:  Timestamp{time.Date(2023, 6, 19, 7, 20, 19, 750670000, time.UTC)},
 		Name:        "aak-group-rule",
 		ResourceURI: RuleResourceURI{
 			Href:    "/api/v1/rules/NuAt1yMGSM6oKdEuMq4WbA",
@@ -471,7 +471,7 @@ func TestAccessRule_ModifyAccessRule(t *testing.T) {
 		Description: nil,
 		GlobalRule:  false,
 		MergeGlobal: true,
-		ModifiedAt:  time.Date(2023, 6, 22, 4, 9, 9, 709250000, time.UTC),
+		ModifiedAt:  Timestamp{time.Date(2023, 6, 22, 4, 9, 9, 709250000, time.UTC)},
 		Name:        "aak-group-rule",
 		ResourceURI: RuleResourceURI{
 			Href:    "/api/v1/rules/NuAt1yMGSM6oKdEuMq4WbA",
@@ -674,7 +674,7 @@ func TestAppService_ModifyRule(t *testing.T) {
 		Description: nil,
 		GlobalRule:  false,
 		MergeGlobal: true,
-		ModifiedAt:  time.Date(2019, 7, 17, 10, 48, 23, 377706000, time.UTC),
+		ModifiedAt:  Timestamp{time.Date(2019, 7, 17, 10, 48, 23, 377706000, time.UTC)},
 		Name:        "DB apps",
 		ResourceURI: RuleResourceURI{
 			Href:    "/api/v1/rules/3dnJ7oNoTzm9lYSaLRGAdg",

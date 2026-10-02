@@ -45,8 +45,8 @@ type (
 		// UUIDURL is the identity provider UUID URL.
 		UUIDURL string `json:"uuid_url"`
 
-		// Directories is the list of directories for this IDP.
-		Directories []DirectoryData `json:"directories_list"`
+		// DirectoryUUIDs are the UUID URLs of the directories attached to this IDP.
+		DirectoryUUIDs []string `json:"directory_list"`
 	}
 
 	// PaginationMeta represents pagination metadata from the API.

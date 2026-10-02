@@ -1,7 +1,5 @@
 package eaa
 
-import "time"
-
 type (
 	// OIDCSettings represents OIDC authentication settings.
 	OIDCSettings struct {
@@ -323,7 +321,7 @@ type (
 	OIDCClientSecret struct {
 
 		// Timestamp is the time when the secret was created.
-		Timestamp time.Time `json:"timestamp"`
+		Timestamp Timestamp `json:"timestamp"`
 
 		// Value is the client secret value.
 		Value string `json:"value"`

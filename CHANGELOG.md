@@ -13,48 +13,6 @@
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ### FEATURES/ENHANCEMENTS:
 
 
@@ -91,7 +49,6 @@
         * [CreateApplication](https://techdocs.akamai.com/eaa-api/reference/post-app): Created an application.
         * [ListApplications](https://techdocs.akamai.com/eaa-api/reference/get-apps): Retrieved applications.
         * [GetApplication](https://techdocs.akamai.com/eaa-api/reference/get-app): Retrieved an application by UUID.
-        * `GetTLSCipherSuites`: Retrieved TLS cipher suites for an application.
         * `ListAppIDPMembership`: Retrieved application IDP membership.
         * [ListAppDirectoryMembership](https://techdocs.akamai.com/eaa-api/reference/get-idp-directories-membership): Retrieved application directory membership.
         * `ListAppGroupMembership`: Retrieved application group membership.
@@ -136,13 +93,6 @@
         * [ModifyAccessRule](https://techdocs.akamai.com/eaa-api/reference/put-access-control-rule): Modified an access control rule.
         * [ModifyRule](https://techdocs.akamai.com/eaa-api/reference/put-rule): Modified a rule.
         * [DeleteAccessRule](https://techdocs.akamai.com/eaa-api/reference/delete-access-control-rule): Deleted an access control rule.
-
-
-
-
-
-
-
 
 
 

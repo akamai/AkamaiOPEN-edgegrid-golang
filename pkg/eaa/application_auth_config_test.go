@@ -15,27 +15,27 @@ func TestOIDCClientSecretUnmarshalTimestamp(t *testing.T) {
 	tests := map[string]struct {
 		input         string
 		expectError   bool
-		expectedTime  time.Time
+		expectedTime  Timestamp
 		expectedValue string
 	}{
 		"valid RFC3339 timestamp": {
 			input:         `{"timestamp":"2026-04-01T00:00:00Z","value":"secret"}`,
-			expectedTime:  time.Date(2026, time.April, 1, 0, 0, 0, 0, time.UTC),
+			expectedTime:  Timestamp{time.Date(2026, time.April, 1, 0, 0, 0, 0, time.UTC)},
 			expectedValue: "secret",
 		},
 		"missing value field": {
 			input:         `{"timestamp":"2026-04-01T00:00:00Z"}`,
-			expectedTime:  time.Date(2026, time.April, 1, 0, 0, 0, 0, time.UTC),
+			expectedTime:  Timestamp{time.Date(2026, time.April, 1, 0, 0, 0, 0, time.UTC)},
 			expectedValue: "",
 		},
 		"empty JSON object": {
 			input:         `{}`,
-			expectedTime:  time.Time{},
+			expectedTime:  Timestamp{},
 			expectedValue: "",
 		},
 		"null timestamp": {
 			input:         `{"timestamp":null,"value":"secret"}`,
-			expectedTime:  time.Time{},
+			expectedTime:  Timestamp{},
 			expectedValue: "secret",
 		},
 		"invalid timestamp format": {
@@ -54,7 +54,7 @@ func TestOIDCClientSecretUnmarshalTimestamp(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			assert.True(t, secret.Timestamp.Equal(test.expectedTime))
+			assert.True(t, secret.Timestamp.Equal(test.expectedTime.Time))
 			assert.Equal(t, test.expectedValue, secret.Value)
 		})
 	}

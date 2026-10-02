@@ -143,9 +143,6 @@ var (
 	// ErrDeleteRegistrationToken is returned when deleting a registration token fails.
 	ErrDeleteRegistrationToken = errors.New("delete registration token failed")
 
-	// ErrGetTLSCipherSuites is returned when getting TLS cipher suites fails.
-	ErrGetTLSCipherSuites = errors.New("get TLS cipher suites failed")
-
 	// ErrAssignAgents is returned when assigning agents fails.
 	ErrAssignAgents = errors.New("assign agents failed")
 
