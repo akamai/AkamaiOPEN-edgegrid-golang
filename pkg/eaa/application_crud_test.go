@@ -2,6 +2,8 @@ package eaa
 
 import (
 	"context"
+	"encoding/json"
+	"io"
 	"net/http"
 	"testing"
 	"time"
@@ -19,7 +21,33 @@ func TestCreateApplication(t *testing.T) {
 		responseBody     string
 		expectedResponse *ApplicationResponse
 		expectedError    error
+		// expectedRequestBody, when set, is compared with the raw request body.
+		expectedRequestBody string
 	}{
+		"200 OK minimal request omits advanced settings": {
+			request: CreateApplicationRequest{
+				Name:          "minimal-app",
+				AppProfile:    1,
+				AppType:       1,
+				ClientAppMode: 1,
+			},
+			expectedRequestBody: `{
+				"name": "minimal-app",
+				"description": null,
+				"app_profile": 1,
+				"app_type": 1,
+				"client_app_mode": 1,
+				"saml": false,
+				"oidc": false,
+				"wsfed": false,
+				"saml_settings": null,
+				"oidc_settings": null,
+				"wsfed_settings": null
+			}`,
+			responseStatus:   http.StatusOK,
+			responseBody:     `{"uuid_url":"minimal-app-uuid","name":"minimal-app"}`,
+			expectedResponse: &ApplicationResponse{UUIDURL: "minimal-app-uuid", Name: "minimal-app"},
+		},
 		"200 OK": {
 			request: CreateApplicationRequest{
 				Name:          "full-app",
@@ -49,7 +77,7 @@ func TestCreateApplication(t *testing.T) {
 				AppType:       3,
 				ClientAppMode: 1,
 				AppBundle:     "bundle-uuid-1",
-				AdvancedSettings: AdvancedSettings{
+				AdvancedSettings: &AdvancedSettings{
 					AppAuth:    "enable",
 					G2OEnabled: "true",
 					AllowCORS:  "true",
@@ -196,7 +224,7 @@ func TestCreateApplication(t *testing.T) {
 				"wsfed": true,
 				"wsfed_settings": [{"sp":{"entity_id":"https://wsfed-sp.example.com","slo_url":"","dst_url":"","resp_bind":"","token_life":0,"encr_algo":""},"idp":{"entity_id":"","sign_algo":"","sign_cert":"","sign_key":"","self_signed":false},"subject":{"fmt":"","custom_fmt":"","src":"","val":"","rule":""},"attrmap":null}],
 				"oidc_settings": {"authorization_endpoint":"https://auth.example.com/authorize","certs_uri":"https://auth.example.com/certs","check_session_iframe":"https://auth.example.com/session","discovery_url":"https://auth.example.com/.well-known","end_session_endpoint":"https://auth.example.com/logout","jwks_uri":"https://auth.example.com/jwks","openid_metadata":"metadata-doc","token_endpoint":"https://auth.example.com/token","userinfo_endpoint":"https://auth.example.com/userinfo"},
-				"oidc_clients": [{"client_name":"test-client","client_id":"client-id-1","client_secret":null,"response_type":["code"],"implicit_grant":false,"type":"confidential","redirect_uris":["https://app.example.com/callback"],"javascript_origins":null,"logout_url":"","logout_session_required":false,"post_logout_redirect_uri":null,"metadata":"","claims":null}],
+				"oidcclients": [{"uuid_url":"oidc-client-uuid-1","name":"test-client"}],
 				"app_category": {"name":"web-apps","uuid_url":"cat-uuid-1"},
 				"advanced_settings": {"app_auth":"enable","g2o_enabled":"true","allow_cors":"true"},
 				"app_logo": "https://logo.example.com/app.png",
@@ -254,7 +282,7 @@ func TestCreateApplication(t *testing.T) {
 					TokenEndpoint:         "https://auth.example.com/token",
 					UserinfoEndpoint:      "https://auth.example.com/userinfo",
 				},
-				OIDCClients:      []OIDCClient{{ClientName: "test-client", ClientID: "client-id-1", ResponseType: []string{"code"}, Type: "confidential", RedirectURIs: []string{"https://app.example.com/callback"}}},
+				OIDCClients:      []AppOIDCClient{{UUIDURL: "oidc-client-uuid-1", Name: "test-client"}},
 				AppCategory:      AppCategory{Name: "web-apps", UUIDURL: "cat-uuid-1"},
 				AdvancedSettings: AdvancedSettings{AppAuth: "enable", G2OEnabled: "true", AllowCORS: "true"},
 				AppLogo:          ptr.To("https://logo.example.com/app.png"),
@@ -313,9 +341,14 @@ func TestCreateApplication(t *testing.T) {
 				assert.Equal(t, "/crux/v1/mgmt-pop/apps", r.URL.Path)
 				assert.Empty(t, r.URL.RawQuery)
 				assert.Contains(t, r.Header.Get("Content-Type"), "application/json")
+				rawBody, err := io.ReadAll(r.Body)
+				require.NoError(t, err)
 				var requestBody CreateApplicationRequest
-				mustDecodeJSONBody(t, r, &requestBody)
+				require.NoError(t, json.Unmarshal(rawBody, &requestBody))
 				assert.Equal(t, test.request, requestBody)
+				if test.expectedRequestBody != "" {
+					assert.JSONEq(t, test.expectedRequestBody, string(rawBody))
+				}
 				w.WriteHeader(test.responseStatus)
 				mustWriteString(t, w, test.responseBody)
 			})
@@ -341,7 +374,10 @@ func TestCreateApplication(t *testing.T) {
 		defer server.Close()
 
 		result, err := client.CreateApplication(context.Background(), CreateApplicationRequest{})
-		requireValidationError(t, err, ErrCreateApplication, "Name")
+		requireValidationError(t, err, ErrCreateApplication, "Name: cannot be blank")
+		assert.ErrorContains(t, err, "AppProfile: cannot be blank")
+		assert.ErrorContains(t, err, "AppType: cannot be blank")
+		assert.ErrorContains(t, err, "ClientAppMode: cannot be blank")
 		assert.Nil(t, result)
 		assert.False(t, requestMade)
 	})
@@ -356,6 +392,7 @@ func TestGetApplication(t *testing.T) {
 		expectedResponse *ApplicationResponse
 		expectedError    error
 		expectedQuery    string
+		withError        func(*testing.T, error)
 	}{
 		"200 OK": {
 			request: GetApplicationRequest{
@@ -396,6 +433,7 @@ func TestGetApplication(t *testing.T) {
 				"cname": "app.cdn.example.com",
 				"created_at": "2024-01-01T00:00:00Z",
 				"domain_suffix": ".example.com",
+				"domain": 2,
 				"failover_popName": "US-West-Failover",
 				"fqdn_bridge_enabled": true,
 				"host": "app.example.com",
@@ -420,7 +458,7 @@ func TestGetApplication(t *testing.T) {
 				"wsfed": true,
 				"wsfed_settings": [{"sp":{"entity_id":"https://wsfed-sp.example.com","slo_url":"","dst_url":"","resp_bind":"","token_life":0,"encr_algo":""},"idp":{"entity_id":"","sign_algo":"","sign_cert":"","sign_key":"","self_signed":false},"subject":{"fmt":"","custom_fmt":"","src":"","val":"","rule":""},"attrmap":null}],
 				"oidc_settings": {"authorization_endpoint":"https://auth.example.com/authorize","certs_uri":"https://auth.example.com/certs","check_session_iframe":"https://auth.example.com/session","discovery_url":"https://auth.example.com/.well-known","end_session_endpoint":"https://auth.example.com/logout","jwks_uri":"https://auth.example.com/jwks","openid_metadata":"metadata-doc","token_endpoint":"https://auth.example.com/token","userinfo_endpoint":"https://auth.example.com/userinfo"},
-				"oidc_clients": [{"client_name":"test-client","client_id":"client-id-1","client_secret":null,"response_type":["code"],"implicit_grant":false,"type":"confidential","redirect_uris":["https://app.example.com/callback"],"javascript_origins":null,"logout_url":"","logout_session_required":false,"post_logout_redirect_uri":null,"metadata":"","claims":null}],
+				"oidcclients": [{"uuid_url":"oidc-client-uuid-1","name":"test-client"}],
 				"app_category": {"name":"web-apps","uuid_url":"cat-uuid-1"},
 				"advanced_settings": {"app_auth":"enable","g2o_enabled":"true","allow_cors":"true"},
 				"app_logo": "https://logo.example.com/app.png",
@@ -444,6 +482,7 @@ func TestGetApplication(t *testing.T) {
 				CName:                  ptr.To("app.cdn.example.com"),
 				CreatedAt:              Timestamp{time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)},
 				DomainSuffix:           ".example.com",
+				Domain:                 2,
 				FailoverPopName:        "US-West-Failover",
 				FQDNBridgeEnabled:      true,
 				Host:                   ptr.To("app.example.com"),
@@ -478,7 +517,7 @@ func TestGetApplication(t *testing.T) {
 					TokenEndpoint:         "https://auth.example.com/token",
 					UserinfoEndpoint:      "https://auth.example.com/userinfo",
 				},
-				OIDCClients:      []OIDCClient{{ClientName: "test-client", ClientID: "client-id-1", ResponseType: []string{"code"}, Type: "confidential", RedirectURIs: []string{"https://app.example.com/callback"}}},
+				OIDCClients:      []AppOIDCClient{{UUIDURL: "oidc-client-uuid-1", Name: "test-client"}},
 				AppCategory:      AppCategory{Name: "web-apps", UUIDURL: "cat-uuid-1"},
 				AdvancedSettings: AdvancedSettings{AppAuth: "enable", G2OEnabled: "true", AllowCORS: "true"},
 				AppLogo:          ptr.To("https://logo.example.com/app.png"),
@@ -505,6 +544,24 @@ func TestGetApplication(t *testing.T) {
 			},
 			expectedQuery: "contractId=ctr_ABC123",
 		},
+		"200 OK oidcclients null": {
+			request:          GetApplicationRequest{AppUUIDURL: "oidc-app-uuid"},
+			responseStatus:   http.StatusOK,
+			responseBody:     `{"uuid_url":"oidc-app-uuid","oidcclients":null}`,
+			expectedResponse: &ApplicationResponse{UUIDURL: "oidc-app-uuid"},
+		},
+		"200 OK oidcclients empty": {
+			request:          GetApplicationRequest{AppUUIDURL: "oidc-app-uuid"},
+			responseStatus:   http.StatusOK,
+			responseBody:     `{"uuid_url":"oidc-app-uuid","oidcclients":[]}`,
+			expectedResponse: &ApplicationResponse{UUIDURL: "oidc-app-uuid", OIDCClients: []AppOIDCClient{}},
+		},
+		"200 OK legacy oidc_clients key is ignored": {
+			request:          GetApplicationRequest{AppUUIDURL: "oidc-app-uuid"},
+			responseStatus:   http.StatusOK,
+			responseBody:     `{"uuid_url":"oidc-app-uuid","oidc_clients":[{"client_name":"x"}]}`,
+			expectedResponse: &ApplicationResponse{UUIDURL: "oidc-app-uuid"},
+		},
 		"200 malformed JSON": {
 			request: GetApplicationRequest{
 				AppUUIDURL: "broken-app-uuid",
@@ -526,6 +583,15 @@ func TestGetApplication(t *testing.T) {
 			}`,
 			expectedError: ErrGetApplication,
 			expectedQuery: "",
+		},
+		"404 not found": {
+			request:        GetApplicationRequest{AppUUIDURL: "not-found-uuid"},
+			responseStatus: http.StatusNotFound,
+			responseBody:   `{"type":"not.found","title":"Not Found","detail":"application not found"}`,
+			expectedError:  ErrGetApplication,
+			withError: func(t *testing.T, err error) {
+				assert.ErrorIs(t, err, ErrNotFound)
+			},
 		},
 		"500 internal server error": {
 			request: GetApplicationRequest{
@@ -557,6 +623,9 @@ func TestGetApplication(t *testing.T) {
 			result, err := client.GetApplication(context.Background(), test.request)
 			if test.expectedError != nil {
 				requireRootError(t, err, test.expectedError)
+				if test.withError != nil {
+					test.withError(t, err)
+				}
 				assert.Nil(t, result)
 				return
 			}
@@ -771,6 +840,7 @@ func TestApplicationUpdateG2O(t *testing.T) {
 		expectedResponse *UpdateG2OResponse
 		expectedError    error
 		validationField  string
+		withError        func(*testing.T, error)
 	}{
 		"200 OK": {
 			request:        UpdateG2ORequest{AppUUIDURL: "test-app-uuid-123"},
@@ -804,6 +874,9 @@ func TestApplicationUpdateG2O(t *testing.T) {
 			responseStatus: http.StatusNotFound,
 			responseBody:   `{"type":"not.found","title":"Not Found","detail":"application not found"}`,
 			expectedError:  ErrUpdateG2O,
+			withError: func(t *testing.T, err error) {
+				assert.ErrorIs(t, err, ErrNotFound)
+			},
 		},
 		"500 internal server error": {
 			request:        UpdateG2ORequest{AppUUIDURL: "server-error-uuid"},
@@ -837,6 +910,9 @@ func TestApplicationUpdateG2O(t *testing.T) {
 
 			if test.expectedError != nil {
 				requireRootError(t, err, test.expectedError)
+				if test.withError != nil {
+					test.withError(t, err)
+				}
 				assert.Nil(t, result)
 				return
 			}
@@ -856,6 +932,7 @@ func TestApplicationUpdateEdgeAuthentication(t *testing.T) {
 		expectedResponse *UpdateEdgeAuthenticationResponse
 		expectedError    error
 		validationField  string
+		withError        func(*testing.T, error)
 	}{
 		"200 OK": {
 			request:        UpdateEdgeAuthenticationRequest{AppUUIDURL: "test-app-uuid-123"},
@@ -888,6 +965,9 @@ func TestApplicationUpdateEdgeAuthentication(t *testing.T) {
 			responseStatus: http.StatusNotFound,
 			responseBody:   `{"type":"not.found","title":"Not Found","detail":"application not found"}`,
 			expectedError:  ErrUpdateEdgeAuthentication,
+			withError: func(t *testing.T, err error) {
+				assert.ErrorIs(t, err, ErrNotFound)
+			},
 		},
 		"500 internal server error": {
 			request:        UpdateEdgeAuthenticationRequest{AppUUIDURL: "server-error-uuid"},
@@ -921,6 +1001,9 @@ func TestApplicationUpdateEdgeAuthentication(t *testing.T) {
 
 			if test.expectedError != nil {
 				requireRootError(t, err, test.expectedError)
+				if test.withError != nil {
+					test.withError(t, err)
+				}
 				assert.Nil(t, result)
 				return
 			}

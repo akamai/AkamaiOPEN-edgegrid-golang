@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
@@ -80,6 +81,12 @@ type (
 
 		// ContractID is the optional Akamai contract identifier scoping the request.
 		ContractID string
+
+		// Limit is the optional maximum number of agents to return. Omitted when 0 (API default page size).
+		Limit int64
+
+		// Offset is the optional pagination offset. Omitted when 0.
+		Offset int64
 	}
 
 	// UnAssignAgentsRequest contains request parameters for UnAssignAgents.
@@ -116,6 +123,8 @@ func (r AssignAgentsRequest) Validate() error {
 func (r ListAppAgentsRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
 		"AppUUIDURL": validation.Validate(r.AppUUIDURL, validation.Required),
+		"Limit":      validation.Validate(r.Limit, validation.Min(int64(0))),
+		"Offset":     validation.Validate(r.Offset, validation.Min(int64(0))),
 	})
 }
 
@@ -138,6 +147,8 @@ func (e *eaa) ListAppAgents(ctx context.Context, params ListAppAgentsRequest) (*
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/apps/%s/agents", params.AppUUIDURL).
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		AddQueryParamIf("limit", strconv.FormatInt(params.Limit, 10), params.Limit > 0).
+		AddQueryParamIf("offset", strconv.FormatInt(params.Offset, 10), params.Offset > 0).
 		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrListAppAgents, err)

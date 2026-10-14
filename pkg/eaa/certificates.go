@@ -31,8 +31,11 @@ type (
 		// UUIDURL is the unique URL identifier for the associated object.
 		UUIDURL string `json:"uuid_url"`
 
-		// Status is the status of the associated object.
-		Status int64 `json:"app_status"`
+		// AppStatus is the status of the associated application. It is set only for entries in Apps.
+		AppStatus int64 `json:"app_status"`
+
+		// IDPStatus is the status of the associated IDP. It is set only for entries in the IDP lists.
+		IDPStatus int64 `json:"idp_status"`
 	}
 
 	// ThinCertificateResponse represents the subset of certificate fields returned by the ListThinCertificates endpoint.
@@ -207,6 +210,9 @@ type (
 
 		// ContractID is the optional contract identifier to scope the request.
 		ContractID string
+
+		// Expand includes the associated applications and IDPs in the response.
+		Expand bool
 	}
 
 	// ListCertificatesRequest contains request parameters for ListCertificates.
@@ -275,7 +281,7 @@ type (
 		Cert string `json:"cert,omitempty"`
 
 		// PrivateKey is the PEM-encoded private key.
-		PrivateKey string `json:"private_key,omitempty"`
+		PrivateKey string `json:"private_key"`
 
 		// Password is the password for the private key.
 		Password *string `json:"password,omitempty"`
@@ -494,6 +500,7 @@ func (e *eaa) GetCertificate(ctx context.Context, params GetCertificateRequest) 
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/certificates/%s", params.CertUUIDURL).
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		AddQueryParamIf("expand", "true", params.Expand).
 		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetCertificate, err)

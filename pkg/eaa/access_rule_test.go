@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/ptr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -899,6 +900,8 @@ func TestGetACLService(t *testing.T) {
 		expectedError    error
 		expectedResponse *GetACLServiceResponse
 		validationField  string
+		expectedLimit    string
+		expectedOffset   string
 	}{
 		"successful get ACL service": {
 			params: GetACLServiceRequest{
@@ -908,6 +911,34 @@ func TestGetACLService(t *testing.T) {
 			mockStatusCode:   http.StatusOK,
 			mockResponseBody: mockResponseJSON,
 			expectedResponse: &expectedResponse,
+		},
+		"with limit, offset and contract ID": {
+			params: GetACLServiceRequest{
+				AppUUIDURL: "app-uuid-123",
+				ContractID: "ctr_123",
+				Limit:      25,
+				Offset:     50,
+			},
+			expectedLimit:    "25",
+			expectedOffset:   "50",
+			mockStatusCode:   http.StatusOK,
+			mockResponseBody: `{"meta":{"limit":25,"offset":50,"total_count":50,"next":null,"previous":"/crux/v1/mgmt-pop/apps/app-uuid-123/services?limit=25&offset=25"},"objects":[]}`,
+			expectedResponse: &GetACLServiceResponse{
+				Meta:    PaginationMeta{Limit: 25, Offset: 50, TotalCount: 50, Previous: ptr.To("/crux/v1/mgmt-pop/apps/app-uuid-123/services?limit=25&offset=25")},
+				Objects: []GetACLServiceObject{},
+			},
+		},
+		"negative limit": {
+			params:          GetACLServiceRequest{AppUUIDURL: "app-uuid-123", Limit: -1},
+			expectError:     true,
+			expectedError:   ErrGetAppServices,
+			validationField: "Limit: must be no less than 0",
+		},
+		"negative offset": {
+			params:          GetACLServiceRequest{AppUUIDURL: "app-uuid-123", Offset: -1},
+			expectError:     true,
+			expectedError:   ErrGetAppServices,
+			validationField: "Offset: must be no less than 0",
 		},
 		"empty app UUID URL": {
 			params:          GetACLServiceRequest{},
@@ -953,6 +984,8 @@ func TestGetACLService(t *testing.T) {
 				if tc.params.ContractID != "" {
 					assert.Equal(t, tc.params.ContractID, r.URL.Query().Get("contractId"))
 				}
+				assert.Equal(t, tc.expectedLimit, r.URL.Query().Get("limit"))
+				assert.Equal(t, tc.expectedOffset, r.URL.Query().Get("offset"))
 
 				w.WriteHeader(tc.mockStatusCode)
 				if tc.mockResponseBody != "" {
@@ -989,6 +1022,10 @@ func TestGetAccessControlRules(t *testing.T) {
 	testCases := map[string]struct {
 		serviceUUIDURL string
 		contractID     string
+		limit          int64
+		offset         int64
+		expectedLimit  string
+		expectedOffset string
 		mockStatusCode int
 		responseBody   string
 		expectError    bool
@@ -1055,6 +1092,36 @@ func TestGetAccessControlRules(t *testing.T) {
 				{Name: "Complex Rule", Status: AdminStateEnabled, UUIDURL: "rule-uuid-complex", Settings: []ACLSetting{{Operator: OperatorIs, Type: AccessRuleSettingURL, Value: "/secure/*"}, {Operator: OperatorIsNot, Type: AccessRuleSettingClientIP, Value: "192.168.1.0/24"}, {Operator: OperatorIs, Type: AccessRuleSettingTime, Value: "09:00-17:00"}}},
 			}},
 		},
+		"with limit, offset and contract ID": {
+			serviceUUIDURL: "service-uuid-123",
+			contractID:     "ctr_123",
+			limit:          25,
+			offset:         50,
+			expectedLimit:  "25",
+			expectedOffset: "50",
+			mockStatusCode: http.StatusOK,
+			responseBody:   `{"meta":{"limit":25,"offset":50,"total_count":50,"next":null,"previous":"/crux/v1/mgmt-pop/services/service-uuid-123/rules?limit=25&offset=25"},"objects":[]}`,
+			expectedResult: &ListAccessControlRulesResponse{
+				Meta:     PaginationMeta{Limit: 25, Offset: 50, TotalCount: 50, Previous: ptr.To("/crux/v1/mgmt-pop/services/service-uuid-123/rules?limit=25&offset=25")},
+				ACLRules: []AccessRule{},
+			},
+		},
+		"negative limit": {
+			serviceUUIDURL: "service-uuid-123",
+			limit:          -1,
+			expectError:    true,
+			withError: func(t *testing.T, err error) {
+				requireValidationError(t, err, ErrListAccessControlRules, "Limit: must be no less than 0")
+			},
+		},
+		"negative offset": {
+			serviceUUIDURL: "service-uuid-123",
+			offset:         -1,
+			expectError:    true,
+			withError: func(t *testing.T, err error) {
+				requireValidationError(t, err, ErrListAccessControlRules, "Offset: must be no less than 0")
+			},
+		},
 		"empty service UUID URL": {
 			serviceUUIDURL: "",
 			expectError:    true,
@@ -1104,6 +1171,8 @@ func TestGetAccessControlRules(t *testing.T) {
 				if tc.contractID != "" {
 					assert.Equal(t, tc.contractID, r.URL.Query().Get("contractId"))
 				}
+				assert.Equal(t, tc.expectedLimit, r.URL.Query().Get("limit"))
+				assert.Equal(t, tc.expectedOffset, r.URL.Query().Get("offset"))
 
 				w.WriteHeader(tc.mockStatusCode)
 				if tc.responseBody != "" {
@@ -1117,6 +1186,8 @@ func TestGetAccessControlRules(t *testing.T) {
 			params := ListAccessControlRulesRequest{
 				ServiceUUIDURL: tc.serviceUUIDURL,
 				ContractID:     tc.contractID,
+				Limit:          tc.limit,
+				Offset:         tc.offset,
 			}
 			result, err := client.ListAccessControlRules(ctx, params)
 

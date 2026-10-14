@@ -2,6 +2,8 @@ package eaa
 
 import (
 	"context"
+	"encoding/json"
+	"io"
 	"net/http"
 	"strconv"
 	"testing"
@@ -90,7 +92,7 @@ func TestListCertificates(t *testing.T) {
 						"uuid_url": "cert-2",
 						"apps": [],
 						"idps": [
-							{"name": "idp1", "uuid_url": "idp-uuid-1", "app_status": 1}
+							{"name": "idp1", "uuid_url": "idp-uuid-1", "idp_status": 1}
 						],
 						"cert_idps": [],
 						"client_cert_idps": [],
@@ -121,7 +123,7 @@ func TestListCertificates(t *testing.T) {
 						Status:                 1,
 						Subject:                "C=US/ST=CA/O=Example/CN=portal.example.com",
 						UUIDURL:                "cert-1",
-						Apps:                   []AssociatedCertificateObject{{Name: "app1", UUIDURL: "app-uuid-1", Status: 2}},
+						Apps:                   []AssociatedCertificateObject{{Name: "app1", UUIDURL: "app-uuid-1", AppStatus: 2}},
 						IDPs:                   []AssociatedCertificateObject{},
 						CertIDPs:               []AssociatedCertificateObject{},
 						ClientCertIDPs:         []AssociatedCertificateObject{},
@@ -146,7 +148,7 @@ func TestListCertificates(t *testing.T) {
 						Subject:                "CN=idp.example.com",
 						UUIDURL:                "cert-2",
 						Apps:                   []AssociatedCertificateObject{},
-						IDPs:                   []AssociatedCertificateObject{{Name: "idp1", UUIDURL: "idp-uuid-1", Status: 1}},
+						IDPs:                   []AssociatedCertificateObject{{Name: "idp1", UUIDURL: "idp-uuid-1", IDPStatus: 1}},
 						CertIDPs:               []AssociatedCertificateObject{},
 						ClientCertIDPs:         []AssociatedCertificateObject{},
 						SAMLCertIDPs:           []AssociatedCertificateObject{},
@@ -656,7 +658,7 @@ func TestGetCertificate(t *testing.T) {
 			},
 		},
 		"200 success with associated objects": {
-			request:      GetCertificateRequest{CertUUIDURL: "cert-expanded", ContractID: "ctr_123"},
+			request:      GetCertificateRequest{CertUUIDURL: "cert-expanded", ContractID: "ctr_123", Expand: true},
 			responseCode: http.StatusOK,
 			responseBody: `{
 				"app_count": 1,
@@ -683,9 +685,11 @@ func TestGetCertificate(t *testing.T) {
 					{"name": "app1", "uuid_url": "app-uuid-1", "app_status": 2}
 				],
 				"idps": [
-					{"name": "idp1", "uuid_url": "idp-uuid-1", "app_status": 1}
+					{"name": "idp1", "uuid_url": "idp-uuid-1", "idp_status": 1}
 				],
-				"cert_idps": [],
+				"cert_idps": [
+					{"name": "idp2", "uuid_url": "idp-uuid-2", "idp_status": 3}
+				],
 				"client_cert_idps": [],
 				"saml_cert_idps": [],
 				"saml_custom_sign_cert_idps": []
@@ -709,9 +713,9 @@ func TestGetCertificate(t *testing.T) {
 				Status:                 1,
 				Subject:                "C=US/ST=CA/O=Example/CN=portal.example.com",
 				UUIDURL:                "cert-expanded",
-				Apps:                   []AssociatedCertificateObject{{Name: "app1", UUIDURL: "app-uuid-1", Status: 2}},
-				IDPs:                   []AssociatedCertificateObject{{Name: "idp1", UUIDURL: "idp-uuid-1", Status: 1}},
-				CertIDPs:               []AssociatedCertificateObject{},
+				Apps:                   []AssociatedCertificateObject{{Name: "app1", UUIDURL: "app-uuid-1", AppStatus: 2}},
+				IDPs:                   []AssociatedCertificateObject{{Name: "idp1", UUIDURL: "idp-uuid-1", IDPStatus: 1}},
+				CertIDPs:               []AssociatedCertificateObject{{Name: "idp2", UUIDURL: "idp-uuid-2", IDPStatus: 3}},
 				ClientCertIDPs:         []AssociatedCertificateObject{},
 				SAMLCertIDPs:           []AssociatedCertificateObject{},
 				SAMLCustomSignCertIDPs: []AssociatedCertificateObject{},
@@ -833,6 +837,11 @@ func TestGetCertificate(t *testing.T) {
 				assert.Equal(t, http.MethodGet, r.Method)
 				assert.Equal(t, "/crux/v1/mgmt-pop/certificates/"+test.request.CertUUIDURL, r.URL.Path)
 				assert.Equal(t, test.request.ContractID, r.URL.Query().Get("contractId"))
+				if test.request.Expand {
+					assert.Equal(t, "true", r.URL.Query().Get("expand"))
+				} else {
+					assert.False(t, r.URL.Query().Has("expand"))
+				}
 				w.WriteHeader(test.responseCode)
 				mustWriteString(t, w, test.responseBody)
 			})
@@ -1298,6 +1307,37 @@ func TestUpdateCertificate(t *testing.T) {
 				Status:    1,
 			},
 		},
+		"200 success - CA certificate sends empty private_key": {
+			request: UpdateCertificateRequest{
+				CertUUIDURL: "cert-456",
+				ContractID:  "ctr_123",
+				Body: UpdateCertificateBody{
+					Name:     "updated-ca",
+					Cert:     "-----BEGIN CERTIFICATE-----\nMIID...\n-----END CERTIFICATE-----",
+					Password: ptr.To(""),
+					CertType: CertTypeCAInt,
+				},
+			},
+			responseCode: http.StatusOK,
+			responseBody: `{
+				"uuid_url": "cert-456",
+				"name": "updated-ca",
+				"cert_type": 6,
+				"cn": "Example CA",
+				"created_at": "2024-01-01T00:00:00Z",
+				"expired_at": "2025-01-01T00:00:00Z",
+				"status": 1
+			}`,
+			expected: &CertificateResponse{
+				UUIDURL:   "cert-456",
+				Name:      "updated-ca",
+				CertType:  CertTypeCAInt,
+				CN:        "Example CA",
+				CreatedAt: mustParseTime(t, "2024-01-01T00:00:00Z"),
+				ExpiredAt: mustParseTime(t, "2025-01-01T00:00:00Z"),
+				Status:    1,
+			},
+		},
 		"validation failure - empty UUID": {
 			request: UpdateCertificateRequest{
 				Body: UpdateCertificateBody{
@@ -1428,8 +1468,15 @@ func TestUpdateCertificate(t *testing.T) {
 				assert.Equal(t, test.request.ContractID, r.URL.Query().Get("contractId"))
 				assert.Contains(t, r.Header.Get("Content-Type"), "application/json")
 
+				rawBody, err := io.ReadAll(r.Body)
+				require.NoError(t, err)
+
+				var rawFields map[string]any
+				require.NoError(t, json.Unmarshal(rawBody, &rawFields))
+				assert.Contains(t, rawFields, "private_key")
+
 				var requestBody UpdateCertificateBody
-				mustDecodeJSONBody(t, r, &requestBody)
+				require.NoError(t, json.Unmarshal(rawBody, &requestBody))
 				assert.Equal(t, test.request.Body.CertType, requestBody.CertType)
 				assert.Equal(t, test.request.Body.Name, requestBody.Name)
 				assert.Equal(t, test.request.Body.Cert, requestBody.Cert)
@@ -1521,6 +1568,12 @@ func TestDeployCertificate(t *testing.T) {
 				"detail": "deploy certificate failed"
 			}`,
 			expectedError: ErrDeployCertificate,
+		},
+		"403 decoupled certificate deployment not enabled": {
+			request:       DeployCertificateRequest{CertUUIDURL: "cert-123", ContractID: "ctr_123"},
+			responseCode:  http.StatusForbidden,
+			responseBody:  `{"message": "DecoupleCertAppFeatureKey is not enabled for tenant."}`,
+			expectedError: ErrCertDeploymentNotEnabled,
 		},
 	}
 

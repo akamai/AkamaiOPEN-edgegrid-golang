@@ -6,11 +6,19 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/errs"
 )
 
+// decoupleCertAppFeatureKey is the tenant feature that certificate deployment requires.
+// The API names it in the error returned when the feature is not enabled.
+const decoupleCertAppFeatureKey = "DecoupleCertAppFeatureKey"
+
 var (
+	// ErrNotFound is returned when the requested EAA object does not exist.
+	ErrNotFound = errors.New("not found")
+
 	// ErrGetConnector is returned when getting a single connector fails.
 	ErrGetConnector = errors.New("get connector failed")
 
@@ -131,6 +139,9 @@ var (
 	// ErrDeployCertificate is returned when deploying a certificate failed.
 	ErrDeployCertificate = errors.New("deploy certificate failed")
 
+	// ErrCertDeploymentNotEnabled is returned when DecoupleCertAppFeatureKey is disabled.
+	ErrCertDeploymentNotEnabled = errors.New("certificate deployment not enabled for tenant")
+
 	// ErrGetPops is returned when getting POPs fails.
 	ErrGetPops = errors.New("get pops failed")
 
@@ -190,6 +201,14 @@ func (e *eaa) Error(r *http.Response) error {
 		e.Log(r.Request.Context()).Errorf("could not unmarshal API error: %s", err)
 		errResp.Title = "Failed to unmarshal error body. EAA API failed. Check details for more information."
 		errResp.Detail = errs.UnescapeContent(string(body))
+	} else if errResp.Detail == "" {
+		// Some endpoints, such as certificate deployment, return {"message": "..."} instead of a problem detail.
+		var msgResp struct {
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(body, &msgResp); err == nil {
+			errResp.Detail = msgResp.Message
+		}
 	}
 
 	errResp.StatusCode = r.StatusCode
@@ -207,6 +226,13 @@ func (e *Error) Error() string {
 
 // Is handles error comparisons.
 func (e *Error) Is(target error) bool {
+	if errors.Is(target, ErrNotFound) {
+		return e.StatusCode == http.StatusNotFound
+	}
+	if errors.Is(target, ErrCertDeploymentNotEnabled) {
+		return e.StatusCode == http.StatusForbidden && strings.Contains(e.Detail, decoupleCertAppFeatureKey)
+	}
+
 	var t *Error
 	if !errors.As(target, &t) {
 		return false

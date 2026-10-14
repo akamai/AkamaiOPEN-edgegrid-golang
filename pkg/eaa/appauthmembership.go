@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
@@ -39,6 +40,12 @@ type (
 
 		// ContractID is the optional Akamai contract identifier scoping the request.
 		ContractID string
+
+		// Limit is the optional maximum number of memberships to return. Omitted when 0 (API default page size).
+		Limit int64
+
+		// Offset is the optional pagination offset. Omitted when 0.
+		Offset int64
 	}
 
 	// ListAppDirectoryMembershipRequest contains request parameters for ListAppDirectoryMembership.
@@ -48,6 +55,12 @@ type (
 
 		// ContractID is the optional Akamai contract identifier scoping the request.
 		ContractID string
+
+		// Limit is the optional maximum number of memberships to return. Omitted when 0 (API default page size).
+		Limit int64
+
+		// Offset is the optional pagination offset. Omitted when 0.
+		Offset int64
 	}
 
 	// ListAppGroupMembershipRequest contains request parameters for ListAppGroupMembership.
@@ -57,6 +70,12 @@ type (
 
 		// ContractID is the optional Akamai contract identifier scoping the request.
 		ContractID string
+
+		// Limit is the optional maximum number of memberships to return. Omitted when 0 (API default page size).
+		Limit int64
+
+		// Offset is the optional pagination offset. Omitted when 0.
+		Offset int64
 	}
 
 	// AppIDPMembership represents the IDP membership for an application.
@@ -168,6 +187,8 @@ type (
 func (r ListAppIDPMembershipRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
 		"AppUUIDURL": validation.Validate(r.AppUUIDURL, validation.Required),
+		"Limit":      validation.Validate(r.Limit, validation.Min(int64(0))),
+		"Offset":     validation.Validate(r.Offset, validation.Min(int64(0))),
 	})
 }
 
@@ -175,6 +196,8 @@ func (r ListAppIDPMembershipRequest) Validate() error {
 func (r ListAppDirectoryMembershipRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
 		"AppUUIDURL": validation.Validate(r.AppUUIDURL, validation.Required),
+		"Limit":      validation.Validate(r.Limit, validation.Min(int64(0))),
+		"Offset":     validation.Validate(r.Offset, validation.Min(int64(0))),
 	})
 }
 
@@ -182,6 +205,8 @@ func (r ListAppDirectoryMembershipRequest) Validate() error {
 func (r ListAppGroupMembershipRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
 		"AppUUIDURL": validation.Validate(r.AppUUIDURL, validation.Required),
+		"Limit":      validation.Validate(r.Limit, validation.Min(int64(0))),
+		"Offset":     validation.Validate(r.Offset, validation.Min(int64(0))),
 	})
 }
 
@@ -196,6 +221,8 @@ func (e *eaa) ListAppIDPMembership(ctx context.Context, params ListAppIDPMembers
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/apps/%s/idp_membership", params.AppUUIDURL).
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		AddQueryParamIf("limit", strconv.FormatInt(params.Limit, 10), params.Limit > 0).
+		AddQueryParamIf("offset", strconv.FormatInt(params.Offset, 10), params.Offset > 0).
 		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetAppIDPMembership, err)
@@ -226,6 +253,8 @@ func (e *eaa) ListAppDirectoryMembership(ctx context.Context, params ListAppDire
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/apps/%s/directories_membership", params.AppUUIDURL).
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		AddQueryParamIf("limit", strconv.FormatInt(params.Limit, 10), params.Limit > 0).
+		AddQueryParamIf("offset", strconv.FormatInt(params.Offset, 10), params.Offset > 0).
 		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetAppDirectoryMembership, err)
@@ -256,6 +285,8 @@ func (e *eaa) ListAppGroupMembership(ctx context.Context, params ListAppGroupMem
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/apps/%s/groups", params.AppUUIDURL).
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		AddQueryParamIf("limit", strconv.FormatInt(params.Limit, 10), params.Limit > 0).
+		AddQueryParamIf("offset", strconv.FormatInt(params.Offset, 10), params.Offset > 0).
 		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetAppGroupMembership, err)

@@ -33,8 +33,9 @@ type (
 		// AppBundle is the app bundle UUID.
 		AppBundle string `json:"app_bundle,omitempty"`
 
-		// AdvancedSettings contains advanced configuration settings.
-		AdvancedSettings AdvancedSettings `json:"advanced_settings,omitempty"`
+		// AdvancedSettings contains advanced configuration settings. When nil, the field is omitted and the API
+		// creates the application with its default advanced settings.
+		AdvancedSettings *AdvancedSettings `json:"advanced_settings,omitempty"`
 
 		// SAML indicates whether SAML authentication is enabled.
 		SAML bool `json:"saml"`
@@ -314,6 +315,9 @@ type (
 		// DomainSuffix is the domain suffix appended to the application URL.
 		DomainSuffix string `json:"domain_suffix"`
 
+		// Domain is the application domain type (1 = custom, 2 = Akamai domain).
+		Domain int64 `json:"domain"`
+
 		// FailoverPopName is the name of the failover point of presence.
 		FailoverPopName string `json:"failover_popName"`
 
@@ -395,8 +399,17 @@ type (
 		// OIDCSettings contains OpenID Connect configuration endpoints.
 		OIDCSettings *OIDCSettings `json:"oidc_settings"`
 
-		// OIDCClients is the list of registered OIDC client applications.
-		OIDCClients []OIDCClient `json:"oidc_clients"`
+		// OIDCClients is the list of OIDC clients registered for the application (populated when OIDC is enabled).
+		OIDCClients []AppOIDCClient `json:"oidcclients"`
+	}
+
+	// AppOIDCClient is an OIDC client reference returned in an application response.
+	AppOIDCClient struct {
+		// UUIDURL is the URL-safe UUID of the OIDC client.
+		UUIDURL string `json:"uuid_url"`
+
+		// Name is the OIDC client name.
+		Name string `json:"name"`
 	}
 
 	// TLSCipherSuite represents TLS cipher suite configuration.
@@ -535,7 +548,10 @@ func (r UpdateEdgeAuthenticationRequest) Validate() error {
 // Validate validates CreateApplicationRequest.
 func (r CreateApplicationRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
-		"Name": validation.Validate(r.Name, validation.Required),
+		"Name":          validation.Validate(r.Name, validation.Required),
+		"AppProfile":    validation.Validate(r.AppProfile, validation.Required),
+		"AppType":       validation.Validate(r.AppType, validation.Required),
+		"ClientAppMode": validation.Validate(r.ClientAppMode, validation.Required),
 	})
 }
 

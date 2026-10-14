@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/ptr"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -13,6 +14,10 @@ func TestListAppIDPMembership(t *testing.T) {
 	testCases := map[string]struct {
 		appUUIDURL     string
 		contractID     string
+		limit          int64
+		offset         int64
+		expectedLimit  string
+		expectedOffset string
 		responseBody   string
 		mockStatusCode int
 		expectError    bool
@@ -131,6 +136,45 @@ func TestListAppIDPMembership(t *testing.T) {
 				assert.ErrorContains(t, err, "unable to get app idp membership")
 			},
 		},
+		"with limit, offset and contract ID": {
+			appUUIDURL:     "app-uuid-123",
+			contractID:     "ctr_123",
+			limit:          25,
+			offset:         50,
+			expectedLimit:  "25",
+			expectedOffset: "50",
+			responseBody: `{
+				"meta": {
+					"total_count": 50,
+					"limit": 25,
+					"offset": 50,
+					"next": null,
+					"previous": "/crux/v1/mgmt-pop/apps/app-uuid-123/idp_membership?limit=25&offset=25"
+				},
+				"objects": []
+			}`,
+			mockStatusCode: http.StatusOK,
+			expectedResult: &ListAppIDPMembershipResponse{
+				Meta:              PaginationMeta{TotalCount: 50, Limit: 25, Offset: 50, Previous: ptr.To("/crux/v1/mgmt-pop/apps/app-uuid-123/idp_membership?limit=25&offset=25")},
+				AppIDPMemberships: []AppIDPMembership{},
+			},
+		},
+		"validation - negative limit": {
+			appUUIDURL:  "app-uuid-123",
+			limit:       -1,
+			expectError: true,
+			withError: func(t *testing.T, err error) {
+				requireValidationError(t, err, ErrGetAppIDPMembership, "Limit: must be no less than 0")
+			},
+		},
+		"validation - negative offset": {
+			appUUIDURL:  "app-uuid-123",
+			offset:      -1,
+			expectError: true,
+			withError: func(t *testing.T, err error) {
+				requireValidationError(t, err, ErrGetAppIDPMembership, "Offset: must be no less than 0")
+			},
+		},
 		"validation - empty app UUID": {
 			appUUIDURL:  "",
 			expectError: true,
@@ -157,6 +201,8 @@ func TestListAppIDPMembership(t *testing.T) {
 				expectedPath := "/crux/v1/mgmt-pop/apps/" + tc.appUUIDURL + "/idp_membership"
 				assert.Equal(t, expectedPath, r.URL.Path)
 				assert.Equal(t, tc.contractID, r.URL.Query().Get("contractId"))
+				assert.Equal(t, tc.expectedLimit, r.URL.Query().Get("limit"))
+				assert.Equal(t, tc.expectedOffset, r.URL.Query().Get("offset"))
 
 				w.WriteHeader(tc.mockStatusCode)
 				if tc.responseBody != "" {
@@ -170,6 +216,8 @@ func TestListAppIDPMembership(t *testing.T) {
 			params := ListAppIDPMembershipRequest{
 				AppUUIDURL: tc.appUUIDURL,
 				ContractID: tc.contractID,
+				Limit:      tc.limit,
+				Offset:     tc.offset,
 			}
 			result, err := client.ListAppIDPMembership(context.Background(), params)
 
@@ -192,6 +240,10 @@ func TestListAppDirectoryMembership(t *testing.T) {
 	testCases := map[string]struct {
 		appUUIDURL     string
 		contractID     string
+		limit          int64
+		offset         int64
+		expectedLimit  string
+		expectedOffset string
 		responseBody   string
 		mockStatusCode int
 		expectError    bool
@@ -335,6 +387,45 @@ func TestListAppDirectoryMembership(t *testing.T) {
 				assert.ErrorContains(t, err, "unable to get app directory membership")
 			},
 		},
+		"with limit, offset and contract ID": {
+			appUUIDURL:     "app-uuid-123",
+			contractID:     "ctr_123",
+			limit:          25,
+			offset:         50,
+			expectedLimit:  "25",
+			expectedOffset: "50",
+			responseBody: `{
+				"meta": {
+					"total_count": 50,
+					"limit": 25,
+					"offset": 50,
+					"next": null,
+					"previous": "/crux/v1/mgmt-pop/apps/app-uuid-123/directories_membership?limit=25&offset=25"
+				},
+				"objects": []
+			}`,
+			mockStatusCode: http.StatusOK,
+			expectedResult: &ListAppDirectoryMembershipResponse{
+				Meta:                    PaginationMeta{TotalCount: 50, Limit: 25, Offset: 50, Previous: ptr.To("/crux/v1/mgmt-pop/apps/app-uuid-123/directories_membership?limit=25&offset=25")},
+				AppDirectoryMemberships: []AppDirectoryMembership{},
+			},
+		},
+		"validation - negative limit": {
+			appUUIDURL:  "app-uuid-123",
+			limit:       -1,
+			expectError: true,
+			withError: func(t *testing.T, err error) {
+				requireValidationError(t, err, ErrGetAppDirectoryMembership, "Limit: must be no less than 0")
+			},
+		},
+		"validation - negative offset": {
+			appUUIDURL:  "app-uuid-123",
+			offset:      -1,
+			expectError: true,
+			withError: func(t *testing.T, err error) {
+				requireValidationError(t, err, ErrGetAppDirectoryMembership, "Offset: must be no less than 0")
+			},
+		},
 		"validation - empty app UUID": {
 			appUUIDURL:  "",
 			expectError: true,
@@ -361,6 +452,8 @@ func TestListAppDirectoryMembership(t *testing.T) {
 				expectedPath := "/crux/v1/mgmt-pop/apps/" + tc.appUUIDURL + "/directories_membership"
 				assert.Equal(t, expectedPath, r.URL.Path)
 				assert.Equal(t, tc.contractID, r.URL.Query().Get("contractId"))
+				assert.Equal(t, tc.expectedLimit, r.URL.Query().Get("limit"))
+				assert.Equal(t, tc.expectedOffset, r.URL.Query().Get("offset"))
 
 				w.WriteHeader(tc.mockStatusCode)
 				if tc.responseBody != "" {
@@ -374,6 +467,8 @@ func TestListAppDirectoryMembership(t *testing.T) {
 			params := ListAppDirectoryMembershipRequest{
 				AppUUIDURL: tc.appUUIDURL,
 				ContractID: tc.contractID,
+				Limit:      tc.limit,
+				Offset:     tc.offset,
 			}
 			result, err := client.ListAppDirectoryMembership(context.Background(), params)
 
@@ -396,6 +491,10 @@ func TestListAppGroupMembership(t *testing.T) {
 	testCases := map[string]struct {
 		appUUIDURL     string
 		contractID     string
+		limit          int64
+		offset         int64
+		expectedLimit  string
+		expectedOffset string
 		responseBody   string
 		mockStatusCode int
 		expectError    bool
@@ -550,6 +649,45 @@ func TestListAppGroupMembership(t *testing.T) {
 				assert.ErrorContains(t, err, "unable to get app group membership")
 			},
 		},
+		"with limit, offset and contract ID": {
+			appUUIDURL:     "app-uuid-123",
+			contractID:     "ctr_123",
+			limit:          25,
+			offset:         50,
+			expectedLimit:  "25",
+			expectedOffset: "50",
+			responseBody: `{
+				"meta": {
+					"total_count": 50,
+					"limit": 25,
+					"offset": 50,
+					"next": null,
+					"previous": "/crux/v1/mgmt-pop/apps/app-uuid-123/groups?limit=25&offset=25"
+				},
+				"objects": []
+			}`,
+			mockStatusCode: http.StatusOK,
+			expectedResult: &ListAppGroupMembershipResponse{
+				Meta:                PaginationMeta{TotalCount: 50, Limit: 25, Offset: 50, Previous: ptr.To("/crux/v1/mgmt-pop/apps/app-uuid-123/groups?limit=25&offset=25")},
+				AppGroupMemberships: []AppGroupMembership{},
+			},
+		},
+		"validation - negative limit": {
+			appUUIDURL:  "app-uuid-123",
+			limit:       -1,
+			expectError: true,
+			withError: func(t *testing.T, err error) {
+				requireValidationError(t, err, ErrGetAppGroupMembership, "Limit: must be no less than 0")
+			},
+		},
+		"validation - negative offset": {
+			appUUIDURL:  "app-uuid-123",
+			offset:      -1,
+			expectError: true,
+			withError: func(t *testing.T, err error) {
+				requireValidationError(t, err, ErrGetAppGroupMembership, "Offset: must be no less than 0")
+			},
+		},
 		"validation - empty app UUID": {
 			appUUIDURL:  "",
 			expectError: true,
@@ -576,6 +714,8 @@ func TestListAppGroupMembership(t *testing.T) {
 				expectedPath := "/crux/v1/mgmt-pop/apps/" + tc.appUUIDURL + "/groups"
 				assert.Equal(t, expectedPath, r.URL.Path)
 				assert.Equal(t, tc.contractID, r.URL.Query().Get("contractId"))
+				assert.Equal(t, tc.expectedLimit, r.URL.Query().Get("limit"))
+				assert.Equal(t, tc.expectedOffset, r.URL.Query().Get("offset"))
 
 				w.WriteHeader(tc.mockStatusCode)
 				if tc.responseBody != "" {
@@ -589,6 +729,8 @@ func TestListAppGroupMembership(t *testing.T) {
 			params := ListAppGroupMembershipRequest{
 				AppUUIDURL: tc.appUUIDURL,
 				ContractID: tc.contractID,
+				Limit:      tc.limit,
+				Offset:     tc.offset,
 			}
 			result, err := client.ListAppGroupMembership(context.Background(), params)
 

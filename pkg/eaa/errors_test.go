@@ -57,6 +57,31 @@ func TestNewError(t *testing.T) {
 				StatusCode: http.StatusBadRequest,
 			},
 		},
+		"message-only response body is used as detail": {
+			response: &http.Response{
+				Status:     "Forbidden",
+				StatusCode: http.StatusForbidden,
+				Body:       io.NopCloser(strings.NewReader(`{"message": "DecoupleCertAppFeatureKey is not enabled for tenant."}`)),
+				Request:    req,
+			},
+			expected: &Error{
+				Detail:     "DecoupleCertAppFeatureKey is not enabled for tenant.",
+				StatusCode: http.StatusForbidden,
+			},
+		},
+		"detail takes precedence over message": {
+			response: &http.Response{
+				Status:     "Bad Request",
+				StatusCode: http.StatusBadRequest,
+				Body:       io.NopCloser(strings.NewReader(`{"title": "Bad Request", "detail": "invalid input", "message": "ignored"}`)),
+				Request:    req,
+			},
+			expected: &Error{
+				Title:      "Bad Request",
+				Detail:     "invalid input",
+				StatusCode: http.StatusBadRequest,
+			},
+		},
 		"invalid response body falls back to raw detail": {
 			response: &http.Response{
 				Status:     "Internal Server Error",
@@ -210,9 +235,14 @@ func TestIs(t *testing.T) {
 			expected: true,
 		},
 		"same status code and different message": {
+			err:      &Error{StatusCode: http.StatusBadRequest, Title: "some error"},
+			target:   &Error{StatusCode: http.StatusBadRequest, Title: "other error"},
+			expected: false,
+		},
+		"any two 404s match because a 404 target is ErrNotFound": {
 			err:      &Error{StatusCode: http.StatusNotFound, Title: "some error"},
 			target:   &Error{StatusCode: http.StatusNotFound, Title: "other error"},
-			expected: false,
+			expected: true,
 		},
 		"non EAA error target": {
 			err:      &Error{StatusCode: http.StatusNotFound},
@@ -264,6 +294,36 @@ func TestIs(t *testing.T) {
 			target:   &Error{},
 			expected: false,
 		},
+		"ErrNotFound matches a 404": {
+			err:      &Error{Title: "Not Found", StatusCode: http.StatusNotFound},
+			target:   ErrNotFound,
+			expected: true,
+		},
+		"ErrNotFound matches a 404 with an unparsable body": {
+			err:      &Error{Title: "Failed to unmarshal error body. EAA API failed. Check details for more information.", StatusCode: http.StatusNotFound},
+			target:   ErrNotFound,
+			expected: true,
+		},
+		"ErrNotFound does not match other statuses": {
+			err:      &Error{Title: "Bad Request", StatusCode: http.StatusBadRequest},
+			target:   ErrNotFound,
+			expected: false,
+		},
+		"ErrCertDeploymentNotEnabled matches a 403 naming the feature key": {
+			err:      &Error{Detail: "DecoupleCertAppFeatureKey is not enabled for tenant.", StatusCode: http.StatusForbidden},
+			target:   ErrCertDeploymentNotEnabled,
+			expected: true,
+		},
+		"ErrCertDeploymentNotEnabled does not match another 403": {
+			err:      &Error{Title: "Forbidden", Detail: "access denied", StatusCode: http.StatusForbidden},
+			target:   ErrCertDeploymentNotEnabled,
+			expected: false,
+		},
+		"ErrCertDeploymentNotEnabled does not match the feature key with another status": {
+			err:      &Error{Detail: "DecoupleCertAppFeatureKey is not enabled for tenant.", StatusCode: http.StatusBadRequest},
+			target:   ErrCertDeploymentNotEnabled,
+			expected: false,
+		},
 	}
 
 	for name, test := range tests {
@@ -272,4 +332,16 @@ func TestIs(t *testing.T) {
 			assert.Equal(t, test.expected, test.err.Is(test.target))
 		})
 	}
+}
+
+func TestErrNotFoundThroughWrapping(t *testing.T) {
+	t.Parallel()
+	// Operations wrap the API error as "%w: request failed: %w", so callers
+	// must reach ErrNotFound through both layers.
+	notFound := fmt.Errorf("%w: request failed: %w", ErrGetApplication, &Error{StatusCode: http.StatusNotFound})
+	assert.True(t, errors.Is(notFound, ErrNotFound))
+	assert.True(t, errors.Is(notFound, ErrGetApplication))
+
+	serverErr := fmt.Errorf("%w: request failed: %w", ErrGetApplication, &Error{StatusCode: http.StatusInternalServerError})
+	assert.False(t, errors.Is(serverErr, ErrNotFound))
 }

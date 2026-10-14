@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
@@ -37,6 +38,12 @@ type (
 
 		// ContractID is the optional Akamai contract identifier scoping the request.
 		ContractID string
+
+		// Limit is the optional maximum number of objects to return. Omitted when 0 (API default page size).
+		Limit int64
+
+		// Offset is the optional pagination offset. Omitted when 0.
+		Offset int64
 	}
 
 	// ListAccessControlRulesRequest contains request parameters for ListAccessControlRules.
@@ -46,6 +53,12 @@ type (
 
 		// ContractID is the optional Akamai contract identifier scoping the request.
 		ContractID string
+
+		// Limit is the optional maximum number of objects to return. Omitted when 0 (API default page size).
+		Limit int64
+
+		// Offset is the optional pagination offset. Omitted when 0.
+		Offset int64
 	}
 
 	// RuleBody contains the request body fields for Creating and Modifying Rule.
@@ -202,6 +215,9 @@ type (
 	// GetACLServiceResponse represents the API response for GetACLService.
 	GetACLServiceResponse struct {
 
+		// Meta is the pagination metadata.
+		Meta PaginationMeta `json:"meta"`
+
 		// Objects is the list of services associated with the application.
 		Objects []GetACLServiceObject `json:"objects"`
 	}
@@ -253,6 +269,9 @@ type (
 	// ListAccessControlRulesResponse represents the response from the ListAccessControlRules API call.
 	ListAccessControlRulesResponse struct {
 
+		// Meta is the pagination metadata.
+		Meta PaginationMeta `json:"meta"`
+
 		// ACLRules is the list of access control rules for the service.
 		ACLRules []AccessRule `json:"objects"`
 	}
@@ -262,6 +281,8 @@ type (
 func (r GetACLServiceRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
 		"AppUUIDURL": validation.Validate(r.AppUUIDURL, validation.Required),
+		"Limit":      validation.Validate(r.Limit, validation.Min(int64(0))),
+		"Offset":     validation.Validate(r.Offset, validation.Min(int64(0))),
 	})
 }
 
@@ -269,6 +290,8 @@ func (r GetACLServiceRequest) Validate() error {
 func (r ListAccessControlRulesRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
 		"ServiceUUIDURL": validation.Validate(r.ServiceUUIDURL, validation.Required),
+		"Limit":          validation.Validate(r.Limit, validation.Min(int64(0))),
+		"Offset":         validation.Validate(r.Offset, validation.Min(int64(0))),
 	})
 }
 
@@ -495,6 +518,8 @@ func (e *eaa) GetACLService(ctx context.Context, params GetACLServiceRequest) (*
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/apps/%s/services", params.AppUUIDURL).
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		AddQueryParamIf("limit", strconv.FormatInt(params.Limit, 10), params.Limit > 0).
+		AddQueryParamIf("offset", strconv.FormatInt(params.Offset, 10), params.Offset > 0).
 		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetAppServices, err)
@@ -525,6 +550,8 @@ func (e *eaa) ListAccessControlRules(ctx context.Context, params ListAccessContr
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/services/%s/rules", params.ServiceUUIDURL).
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		AddQueryParamIf("limit", strconv.FormatInt(params.Limit, 10), params.Limit > 0).
+		AddQueryParamIf("offset", strconv.FormatInt(params.Offset, 10), params.Offset > 0).
 		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrListAccessControlRules, err)

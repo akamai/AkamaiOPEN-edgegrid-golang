@@ -1284,10 +1284,15 @@ func TestGetAppAgents(t *testing.T) {
 	}
 
 	tests := map[string]struct {
-		appUUIDURL string
-		handler    http.HandlerFunc
-		wantErr    bool
-		wantResp   *ListAppAgentsResponse
+		appUUIDURL     string
+		contractID     string
+		limit          int64
+		offset         int64
+		expectedLimit  string
+		expectedOffset string
+		handler        http.HandlerFunc
+		wantErr        bool
+		wantResp       *ListAppAgentsResponse
 	}{
 		"successful get app agents": {
 			appUUIDURL: "app-123",
@@ -1302,6 +1307,29 @@ func TestGetAppAgents(t *testing.T) {
 			wantErr: false,
 			wantResp: &ListAppAgentsResponse{
 				Agents: []AppAgentObject{makeAppAgent("agent1", "uuid1"), makeAppAgent("agent2", "uuid2")},
+			},
+		},
+		"with limit, offset and contract ID": {
+			appUUIDURL:     "app-123",
+			contractID:     "ctr_123",
+			limit:          1000,
+			offset:         2000,
+			expectedLimit:  "1000",
+			expectedOffset: "2000",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, http.MethodGet, r.Method)
+				assert.Equal(t, "/crux/v1/mgmt-pop/apps/app-123/agents", r.URL.Path)
+				assert.Equal(t, "ctr_123", r.URL.Query().Get("contractId"))
+				responseBody := ListAppAgentsResponse{
+					Meta:   PaginationMeta{Limit: 1000, Offset: 2000, TotalCount: 2001, Previous: ptr.To("/crux/v1/mgmt-pop/apps/app-123/agents?limit=1000&offset=1000")},
+					Agents: []AppAgentObject{makeAppAgent("agent2001", "uuid2001")},
+				}
+				w.WriteHeader(http.StatusOK)
+				mustEncodeJSON(t, w, responseBody)
+			},
+			wantResp: &ListAppAgentsResponse{
+				Meta:   PaginationMeta{Limit: 1000, Offset: 2000, TotalCount: 2001, Previous: ptr.To("/crux/v1/mgmt-pop/apps/app-123/agents?limit=1000&offset=1000")},
+				Agents: []AppAgentObject{makeAppAgent("agent2001", "uuid2001")},
 			},
 		},
 		"empty agents list": {
@@ -1389,6 +1417,7 @@ func TestGetAppAgents(t *testing.T) {
 		},
 		"with contract ID": {
 			appUUIDURL: "app-123",
+			contractID: "ctr_123",
 			handler: func(w http.ResponseWriter, r *http.Request) {
 				assert.Equal(t, "ctr_123", r.URL.Query().Get("contractId"))
 				responseBody := ListAppAgentsResponse{
@@ -1506,17 +1535,18 @@ func TestGetAppAgents(t *testing.T) {
 	for testName, tt := range tests {
 		t.Run(testName, func(t *testing.T) {
 			t.Parallel()
-			client, server := mockAPIClient(t, tt.handler)
+			client, server := mockAPIClient(t, func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, tt.expectedLimit, r.URL.Query().Get("limit"))
+				assert.Equal(t, tt.expectedOffset, r.URL.Query().Get("offset"))
+				tt.handler(w, r)
+			})
 			defer server.Close()
 
 			params := ListAppAgentsRequest{
 				AppUUIDURL: tt.appUUIDURL,
-				ContractID: "",
-			}
-
-			// Set contract ID if test name indicates it
-			if strings.Contains(testName, "contract ID") {
-				params.ContractID = "ctr_123"
+				ContractID: tt.contractID,
+				Limit:      tt.limit,
+				Offset:     tt.offset,
 			}
 
 			result, err := client.ListAppAgents(context.Background(), params)
@@ -1549,6 +1579,26 @@ func TestGetAppAgents_Validation(t *testing.T) {
 				assert.ErrorIs(t, err, ErrListAppAgents)
 				assert.ErrorIs(t, err, ErrStructValidation)
 				assert.Contains(t, err.Error(), "AppUUIDURL")
+			},
+		},
+		"negative limit": {
+			params: ListAppAgentsRequest{
+				AppUUIDURL: "valid-app-uuid",
+				Limit:      -1,
+			},
+			wantErr: true,
+			withError: func(t *testing.T, err error) {
+				requireValidationError(t, err, ErrListAppAgents, "Limit: must be no less than 0")
+			},
+		},
+		"negative offset": {
+			params: ListAppAgentsRequest{
+				AppUUIDURL: "valid-app-uuid",
+				Offset:     -1,
+			},
+			wantErr: true,
+			withError: func(t *testing.T, err error) {
+				requireValidationError(t, err, ErrListAppAgents, "Offset: must be no less than 0")
 			},
 		},
 		"valid app UUID URL": {

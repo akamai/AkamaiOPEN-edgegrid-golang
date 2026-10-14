@@ -1,6 +1,14 @@
 package eaa
 
+import (
+	"encoding/json"
+	"fmt"
+)
+
 type (
+	// CookieDomains is the list of cookie domains of an application.
+	CookieDomains []string
+
 	// UpdateG2OResponse represents the Ghost to Origin response while creating or updating.
 	UpdateG2OResponse struct {
 		// G2OEnabled indicates whether Ghost-to-Origin (G2O) is enabled.
@@ -54,6 +62,9 @@ type (
 		// AllowCORS indicates whether CORS is allowed.
 		AllowCORS string `json:"allow_cors,omitempty"`
 
+		// AllowPeriodsInHeader indicates whether periods are allowed in header names.
+		AllowPeriodsInHeader string `json:"allow_periods_in_header,omitempty"`
+
 		// AnonymousServerConnLimit is the anonymous server connection limit.
 		AnonymousServerConnLimit string `json:"anonymous_server_conn_limit,omitempty"`
 
@@ -61,7 +72,7 @@ type (
 		AnonymousServerReqLimit string `json:"anonymous_server_request_limit,omitempty"`
 
 		// AppAuth is the application authentication setting.
-		AppAuth string `json:"app_auth"`
+		AppAuth string `json:"app_auth,omitempty"`
 
 		// AppAuthDomain is the application authentication domain.
 		AppAuthDomain *string `json:"app_auth_domain,omitempty"`
@@ -84,14 +95,17 @@ type (
 		// AuthenticatedServerReqLimit is the authenticated server request limit.
 		AuthenticatedServerReqLimit string `json:"authenticated_server_request_limit,omitempty"`
 
+		// AWPGroupMode indicates whether AWP group policy mode is enabled.
+		AWPGroupMode string `json:"awp_group_mode,omitempty"`
+
 		// ClientCertAuth is the client certificate authentication setting.
 		ClientCertAuth string `json:"client_cert_auth,omitempty"`
 
 		// ClientCertUserParam is the client certificate user parameter.
 		ClientCertUserParam string `json:"client_cert_user_param,omitempty"`
 
-		// CookieDomain is the domain for cookies.
-		CookieDomain *string `json:"cookie_domain"`
+		// CookieDomain is the list of cookie domains.
+		CookieDomain CookieDomains `json:"cookie_domain"`
 
 		// CORSHeaderList is the CORS allowed headers list.
 		CORSHeaderList string `json:"cors_header_list,omitempty"`
@@ -119,6 +133,9 @@ type (
 
 		// DynamicIP indicates whether dynamic IP routing is enabled.
 		DynamicIP string `json:"dynamic_ip,omitempty"`
+
+		// EBCheckEnabled indicates whether the Enterprise Browser JWT check is enabled.
+		EBCheckEnabled string `json:"eb_check_enabled,omitempty"`
 
 		// EdgeAuthenticationEnabled indicates whether edge authentication is enabled.
 		EdgeAuthenticationEnabled string `json:"edge_authentication_enabled,omitempty"`
@@ -201,6 +218,9 @@ type (
 		// HTTPSSSLV3 indicates whether SSLv3 is enabled for HTTPS connections.
 		HTTPSSSLV3 string `json:"https_sslv3,omitempty"`
 
+		// ICMPEnabled indicates whether ICMP is enabled.
+		ICMPEnabled string `json:"icmp_enabled,omitempty"`
+
 		// IdleCloseTimeSeconds is the idle connection close time in seconds.
 		IdleCloseTimeSeconds NumericString `json:"idle_close_time_seconds,omitempty"`
 
@@ -249,8 +269,20 @@ type (
 		// JWTAudience is the expected JWT audience.
 		JWTAudience string `json:"jwt_audience,omitempty"`
 
+		// JWTClaimMapping is the list of JWT group-claim mappings.
+		JWTClaimMapping []map[string]any `json:"jwt_claim_mapping,omitzero"`
+
+		// JWTClaimMappingEnabled indicates whether JWT claim mapping is enabled.
+		JWTClaimMappingEnabled string `json:"jwt_claim_mapping_enabled,omitempty"`
+
 		// JWTGracePeriod is the JWT grace period in seconds.
 		JWTGracePeriod string `json:"jwt_grace_period,omitempty"`
+
+		// JWTHeader is the request header that carries the JWT.
+		JWTHeader string `json:"jwt_header,omitempty"`
+
+		// JWTIsBearer indicates whether the JWT header uses the Bearer scheme ("on"/"off").
+		JWTIsBearer string `json:"jwt_is_bearer,omitempty"`
 
 		// JWTIssuers is the list of trusted JWT issuers.
 		JWTIssuers string `json:"jwt_issuers,omitempty"`
@@ -272,6 +304,12 @@ type (
 
 		// KeepaliveTimeout is the keepalive connection timeout.
 		KeepaliveTimeout NumericString `json:"keepalive_timeout,omitempty"`
+
+		// KerberosNegotiateOnce indicates whether Kerberos service-ticket negotiation is performed only on the login URI.
+		KerberosNegotiateOnce string `json:"kerberos_negotiate_once,omitempty"`
+
+		// KeyedKeepaliveEnable indicates whether keyed keepalive is enabled.
+		KeyedKeepaliveEnable string `json:"keyed_keepalive_enable,omitempty"`
 
 		// Keytab is the Kerberos keytab file content.
 		Keytab string `json:"keytab,omitempty"`
@@ -315,6 +353,15 @@ type (
 		// PrivateKey is the private key for client certificate authentication.
 		PrivateKey *string `json:"private_key"`
 
+		// ProxyBufferSizeKB is the proxy buffer size in kilobytes.
+		ProxyBufferSizeKB NumericString `json:"proxy_buffer_size_kb,omitempty"`
+
+		// ProxyDisableClipboard indicates whether clipboard is disabled for proxied sessions.
+		ProxyDisableClipboard string `json:"proxy_disable_clipboard,omitempty"`
+
+		// RateLimit indicates whether rate limiting is enabled ("on"/"off").
+		RateLimit string `json:"rate_limit,omitempty"`
+
 		// RDPInitialProgram is the RDP initial program to launch.
 		RDPInitialProgram string `json:"rdp_initial_program,omitempty"`
 
@@ -356,6 +403,9 @@ type (
 
 		// RemoteSparkMapPrinter is the Spark printer mapping setting.
 		RemoteSparkMapPrinter string `json:"remote_spark_mapPrinter,omitempty"`
+
+		// RemoteSparkMicrophone indicates whether microphone redirection is enabled for RDP.
+		RemoteSparkMicrophone string `json:"remote_spark_microphone,omitempty"`
 
 		// RemoteSparkPrinter is the Spark remote printer setting.
 		RemoteSparkPrinter string `json:"remote_spark_printer,omitempty"`
@@ -448,7 +498,7 @@ type (
 		XWappPoolEnabled string `json:"x_wapp_pool_enabled,omitempty"`
 
 		// XWappPoolSize is the WAPP connection pool size.
-		XWappPoolSize string `json:"x_wapp_pool_size,omitempty"`
+		XWappPoolSize NumericString `json:"x_wapp_pool_size,omitempty"`
 
 		// XWappPoolTimeout is the WAPP connection pool timeout.
 		XWappPoolTimeout NumericString `json:"x_wapp_pool_timeout,omitempty"`
@@ -457,3 +507,29 @@ type (
 		XWappReadTimeout NumericString `json:"x_wapp_read_timeout,omitempty"`
 	}
 )
+
+// UnmarshalJSON accepts a list, a single string, "", or null.
+// A single string becomes a one-element list; "" and null become nil.
+func (c *CookieDomains) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		*c = nil
+		return nil
+	}
+
+	var domain string
+	if err := json.Unmarshal(data, &domain); err == nil {
+		if domain == "" {
+			*c = nil
+			return nil
+		}
+		*c = CookieDomains{domain}
+		return nil
+	}
+
+	var domains []string
+	if err := json.Unmarshal(data, &domains); err != nil {
+		return fmt.Errorf("cookie_domain: expected a string or a list of strings: %w", err)
+	}
+	*c = domains
+	return nil
+}
