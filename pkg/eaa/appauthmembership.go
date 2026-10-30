@@ -220,6 +220,7 @@ func (e *eaa) ListAppIDPMembership(ctx context.Context, params ListAppIDPMembers
 	}
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/apps/%s/idp_membership", params.AppUUIDURL).
+		AddQueryParam("expand", "true").
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
 		AddQueryParamIf("limit", strconv.FormatInt(params.Limit, 10), params.Limit > 0).
 		AddQueryParamIf("offset", strconv.FormatInt(params.Offset, 10), params.Offset > 0).
@@ -252,6 +253,7 @@ func (e *eaa) ListAppDirectoryMembership(ctx context.Context, params ListAppDire
 	}
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/apps/%s/directories_membership", params.AppUUIDURL).
+		AddQueryParam("expand", "true").
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
 		AddQueryParamIf("limit", strconv.FormatInt(params.Limit, 10), params.Limit > 0).
 		AddQueryParamIf("offset", strconv.FormatInt(params.Offset, 10), params.Offset > 0).
@@ -284,6 +286,7 @@ func (e *eaa) ListAppGroupMembership(ctx context.Context, params ListAppGroupMem
 	}
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/apps/%s/groups", params.AppUUIDURL).
+		AddQueryParam("expand", "true").
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
 		AddQueryParamIf("limit", strconv.FormatInt(params.Limit, 10), params.Limit > 0).
 		AddQueryParamIf("offset", strconv.FormatInt(params.Offset, 10), params.Offset > 0).

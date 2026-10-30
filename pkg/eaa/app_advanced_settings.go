@@ -102,7 +102,7 @@ type (
 		ClientCertAuth string `json:"client_cert_auth,omitempty"`
 
 		// ClientCertUserParam is the client certificate user parameter.
-		ClientCertUserParam string `json:"client_cert_user_param,omitempty"`
+		ClientCertUserParam *string `json:"client_cert_user_param,omitempty"`
 
 		// CookieDomain is the list of cookie domains.
 		CookieDomain CookieDomains `json:"cookie_domain"`
@@ -123,16 +123,16 @@ type (
 		CORSSupportCredential string `json:"cors_support_credential,omitempty"`
 
 		// CustomHeaders is the list of custom HTTP headers to inject.
-		CustomHeaders []CustomHeader `json:"custom_headers,omitempty"`
+		CustomHeaders []CustomHeader `json:"custom_headers,omitzero"`
 
 		// DisableUserAgentCheck indicates whether user agent checking is disabled.
 		DisableUserAgentCheck string `json:"disable_user_agent_check,omitempty"`
 
 		// DomainExceptionList is the list of domain exceptions.
-		DomainExceptionList string `json:"domain_exception_list,omitempty"`
+		DomainExceptionList *string `json:"domain_exception_list,omitempty"`
 
 		// DynamicIP indicates whether dynamic IP routing is enabled.
-		DynamicIP string `json:"dynamic_ip,omitempty"`
+		DynamicIP *string `json:"dynamic_ip,omitempty"`
 
 		// EBCheckEnabled indicates whether the Enterprise Browser JWT check is enabled.
 		EBCheckEnabled string `json:"eb_check_enabled,omitempty"`
@@ -162,10 +162,10 @@ type (
 		ForceMFA string `json:"force_mfa,omitempty"`
 
 		// FormPostAttributes is the list of form POST attributes.
-		FormPostAttributes []string `json:"form_post_attributes,omitempty"`
+		FormPostAttributes []string `json:"form_post_attributes,omitzero"`
 
 		// FormPostURL is the form POST submission URL.
-		FormPostURL string `json:"form_post_url,omitempty"`
+		FormPostURL *string `json:"form_post_url,omitempty"`
 
 		// ForwardTicketGrantingTicket indicates whether Kerberos TGT forwarding is enabled.
 		ForwardTicketGrantingTicket string `json:"forward_ticket_granting_ticket,omitempty"`
@@ -234,10 +234,10 @@ type (
 		IdleConnStep string `json:"idle_conn_step,omitempty"`
 
 		// IDPIdleExpiry is the IDP idle session expiry duration.
-		IDPIdleExpiry *NumericString `json:"idp_idle_expiry"`
+		IDPIdleExpiry *string `json:"idp_idle_expiry"`
 
 		// IDPMaxExpiry is the IDP maximum session expiry duration.
-		IDPMaxExpiry *NumericString `json:"idp_max_expiry"`
+		IDPMaxExpiry *string `json:"idp_max_expiry"`
 
 		// IgnoreBypassMFA indicates whether MFA bypass is ignored.
 		IgnoreBypassMFA string `json:"ignore_bypass_mfa,omitempty"`
@@ -249,7 +249,7 @@ type (
 		InjectAjaxJavascript string `json:"inject_ajax_javascript,omitempty"`
 
 		// InterceptURL is the URL used for request interception.
-		InterceptURL string `json:"intercept_url,omitempty"`
+		InterceptURL *string `json:"intercept_url,omitempty"`
 
 		// InternalHostPort is the internal host port number.
 		InternalHostPort string `json:"internal_host_port,omitempty"`
@@ -267,7 +267,7 @@ type (
 		IsSSLVerificationEnabled string `json:"is_ssl_verification_enabled,omitempty"`
 
 		// JWTAudience is the expected JWT audience.
-		JWTAudience string `json:"jwt_audience,omitempty"`
+		JWTAudience *string `json:"jwt_audience,omitempty"`
 
 		// JWTClaimMapping is the list of JWT group-claim mappings.
 		JWTClaimMapping []map[string]any `json:"jwt_claim_mapping,omitzero"`
@@ -285,16 +285,16 @@ type (
 		JWTIsBearer string `json:"jwt_is_bearer,omitempty"`
 
 		// JWTIssuers is the list of trusted JWT issuers.
-		JWTIssuers string `json:"jwt_issuers,omitempty"`
+		JWTIssuers *string `json:"jwt_issuers,omitempty"`
 
 		// JWTReturnOption is the JWT return option (e.g. 401).
 		JWTReturnOption string `json:"jwt_return_option,omitempty"`
 
 		// JWTReturnURL is the URL to redirect to after JWT validation.
-		JWTReturnURL string `json:"jwt_return_url,omitempty"`
+		JWTReturnURL *string `json:"jwt_return_url,omitempty"`
 
 		// JWTUsername is the JWT claim used as the username.
-		JWTUsername string `json:"jwt_username,omitempty"`
+		JWTUsername *string `json:"jwt_username,omitempty"`
 
 		// KeepaliveConnectionPool is the keepalive connection pool size.
 		KeepaliveConnectionPool string `json:"keepalive_connection_pool,omitempty"`
@@ -312,7 +312,7 @@ type (
 		KeyedKeepaliveEnable string `json:"keyed_keepalive_enable,omitempty"`
 
 		// Keytab is the Kerberos keytab file content.
-		Keytab string `json:"keytab,omitempty"`
+		Keytab *string `json:"keytab,omitempty"`
 
 		// LoadBalancingMetric is the load balancing algorithm (e.g. round-robin).
 		LoadBalancingMetric string `json:"load_balancing_metric,omitempty"`
@@ -348,7 +348,7 @@ type (
 		PreauthConsent string `json:"preauth_consent,omitempty"`
 
 		// PreauthEnforceURL is the URL to enforce pre-authentication.
-		PreauthEnforceURL string `json:"preauth_enforce_url,omitempty"`
+		PreauthEnforceURL *string `json:"preauth_enforce_url,omitempty"`
 
 		// PrivateKey is the private key for client certificate authentication.
 		PrivateKey *string `json:"private_key"`
@@ -363,28 +363,28 @@ type (
 		RateLimit string `json:"rate_limit,omitempty"`
 
 		// RDPInitialProgram is the RDP initial program to launch.
-		RDPInitialProgram string `json:"rdp_initial_program,omitempty"`
+		RDPInitialProgram *string `json:"rdp_initial_program,omitempty"`
 
 		// RDPKeyboardLang is the RDP keyboard language setting.
-		RDPKeyboardLang string `json:"rdp_keyboard_lang,omitempty"`
+		RDPKeyboardLang *string `json:"rdp_keyboard_lang,omitempty"`
 
 		// RDPLegacyMode indicates whether RDP legacy mode is enabled.
 		RDPLegacyMode string `json:"rdp_legacy_mode,omitempty"`
 
 		// RDPRemoteApps is the list of RDP remote application configurations.
-		RDPRemoteApps []RemoteApp `json:"rdp_remote_apps,omitempty"`
+		RDPRemoteApps []RemoteApp `json:"rdp_remote_apps,omitzero"`
 
 		// RDPTLS1 indicates whether TLS 1.x is enabled for RDP connections.
 		RDPTLS1 string `json:"rdp_tls1,omitempty"`
 
 		// RDPWindowColorDepth is the RDP window color depth.
-		RDPWindowColorDepth string `json:"rdp_window_color_depth,omitempty"`
+		RDPWindowColorDepth *string `json:"rdp_window_color_depth,omitempty"`
 
 		// RDPWindowHeight is the RDP window height in pixels.
-		RDPWindowHeight string `json:"rdp_window_height,omitempty"`
+		RDPWindowHeight *string `json:"rdp_window_height,omitempty"`
 
 		// RDPWindowWidth is the RDP window width in pixels.
-		RDPWindowWidth string `json:"rdp_window_width,omitempty"`
+		RDPWindowWidth *string `json:"rdp_window_width,omitempty"`
 
 		// RefreshStickyCookie indicates whether the sticky cookie is refreshed on each request.
 		RefreshStickyCookie string `json:"refresh_sticky_cookie,omitempty"`
@@ -459,10 +459,10 @@ type (
 		SingleHostEnable string `json:"single_host_enable,omitempty"`
 
 		// SingleHostFQDN is the fully qualified domain name for single-host mode.
-		SingleHostFQDN string `json:"single_host_fqdn,omitempty"`
+		SingleHostFQDN *string `json:"single_host_fqdn,omitempty"`
 
 		// SingleHostPath is the URL path prefix for single-host mode.
-		SingleHostPath string `json:"single_host_path,omitempty"`
+		SingleHostPath *string `json:"single_host_path,omitempty"`
 
 		// SLAObjectURL is the SLA object URL.
 		SLAObjectURL *string `json:"sla_object_url,omitempty"`
@@ -480,7 +480,7 @@ type (
 		StickyAgent string `json:"sticky_agent,omitempty"`
 
 		// StickyCookies is the sticky cookies configuration.
-		StickyCookies string `json:"sticky_cookies,omitempty"`
+		StickyCookies *string `json:"sticky_cookies,omitempty"`
 
 		// UserName is the username for authentication.
 		UserName *string `json:"user_name"`

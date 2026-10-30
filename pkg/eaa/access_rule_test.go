@@ -3,6 +3,7 @@ package eaa
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"testing"
 	"time"
@@ -72,6 +73,78 @@ func TestACLSetting_Validate(t *testing.T) {
 				Operator: OperatorIs,
 				Type:     AccessRuleSettingMethod,
 				Value:    "GET",
+			},
+			expectError: false,
+		},
+		"valid setting with BROWSER type": {
+			setting: ACLSetting{
+				Operator: OperatorIs,
+				Type:     AccessRuleSettingBrowser,
+				Value:    "safari 6.0",
+			},
+			expectError: false,
+		},
+		"valid setting with OS type": {
+			setting: ACLSetting{
+				Operator: OperatorIs,
+				Type:     AccessRuleSettingOS,
+				Value:    "Windows",
+			},
+			expectError: false,
+		},
+		"valid setting with DEVICE type": {
+			setting: ACLSetting{
+				Operator: OperatorIsNot,
+				Type:     AccessRuleSettingDevice,
+				Value:    "IPhone",
+			},
+			expectError: false,
+		},
+		"valid setting with EAAClientAppHost type": {
+			setting: ACLSetting{
+				Operator: OperatorIs,
+				Type:     AccessRuleSettingEAAClientAppHost,
+				Value:    "app.example.com",
+			},
+			expectError: false,
+		},
+		"valid setting with EAAClientAppPort type": {
+			setting: ACLSetting{
+				Operator: OperatorIs,
+				Type:     AccessRuleSettingEAAClientAppPort,
+				Value:    "443",
+			},
+			expectError: false,
+		},
+		"valid setting with EAAClientAppProtocol type": {
+			setting: ACLSetting{
+				Operator: OperatorIs,
+				Type:     AccessRuleSettingEAAClientAppProtocol,
+				Value:    "tcp",
+			},
+			expectError: false,
+		},
+		"valid setting with DevicePostureRiskAssessment type": {
+			setting: ACLSetting{
+				Operator: OperatorIs,
+				Type:     AccessRuleSettingDevicePosture,
+				Value:    "2",
+			},
+			expectError: false,
+		},
+		"valid setting with device_risk_tier type": {
+			setting: ACLSetting{
+				Operator: OperatorIs,
+				Type:     AccessRuleSettingDeviceRiskTier,
+				Value:    "high",
+			},
+			expectError: false,
+		},
+		"valid setting with device_risk_tag type": {
+			setting: ACLSetting{
+				Operator: OperatorIsNot,
+				Type:     AccessRuleSettingDeviceRiskTag,
+				Value:    "jailbroken",
 			},
 			expectError: false,
 		},
@@ -531,6 +604,37 @@ func TestAccessRule_ModifyAccessRule(t *testing.T) {
 				assert.Equal(t, "group_name_changed", requestBody.Settings[0].Value)
 			},
 		},
+		"empty settings are sent to remove all conditions": {
+			params: ModifyAccessRuleRequest{
+				ServiceUUIDURL: "service-uuid-123",
+				RuleUUIDURL:    "rule-uuid-123",
+				Body:           RuleBody{Action: 1, Name: "aak-group-rule", RuleType: 1, Settings: []ACLSetting{}, Status: 1},
+			},
+			mockStatusCode:   http.StatusOK,
+			mockResponseBody: mockResponseJSON,
+			expectedResponse: &expectedResponse,
+			validateRequest: func(t *testing.T, r *http.Request) {
+				var requestBody map[string]json.RawMessage
+				require.NoError(t, json.NewDecoder(r.Body).Decode(&requestBody))
+				require.Contains(t, requestBody, "settings")
+				assert.JSONEq(t, `[]`, string(requestBody["settings"]))
+			},
+		},
+		"nil settings are omitted to keep the existing conditions": {
+			params: ModifyAccessRuleRequest{
+				ServiceUUIDURL: "service-uuid-123",
+				RuleUUIDURL:    "rule-uuid-123",
+				Body:           RuleBody{Action: 1, Name: "aak-group-rule", RuleType: 1, Status: 1},
+			},
+			mockStatusCode:   http.StatusOK,
+			mockResponseBody: mockResponseJSON,
+			expectedResponse: &expectedResponse,
+			validateRequest: func(t *testing.T, r *http.Request) {
+				var requestBody map[string]json.RawMessage
+				require.NoError(t, json.NewDecoder(r.Body).Decode(&requestBody))
+				assert.NotContains(t, requestBody, "settings")
+			},
+		},
 		"empty rule UUID URL": {
 			params: ModifyAccessRuleRequest{
 				ServiceUUIDURL: "service-uuid-123",
@@ -665,28 +769,52 @@ func TestAccessRule_ModifyAccessRule(t *testing.T) {
 	}
 }
 
+func TestACLSetting_UnmarshalJSON(t *testing.T) {
+	t.Parallel()
+	tests := map[string]struct {
+		input    string
+		expected ACLSetting
+	}{
+		"string value": {
+			input:    `{"operator":"==","type":"group","value":"R&D"}`,
+			expected: ACLSetting{Operator: "==", Type: "group", Value: "R&D"},
+		},
+		"number value": {
+			input:    `{"operator":"==","type":"DevicePostureRiskAssessment","value":2}`,
+			expected: ACLSetting{Operator: "==", Type: AccessRuleSettingDevicePosture, Value: "2"},
+		},
+		"object value": {
+			input:    `{"operator":"==","type":"time","value":{"from":"09:00","to":"17:00"}}`,
+			expected: ACLSetting{Operator: "==", Type: "time", Value: `{"from":"09:00","to":"17:00"}`},
+		},
+		"null value": {
+			input:    `{"operator":"==","type":"time","value":null}`,
+			expected: ACLSetting{Operator: "==", Type: "time"},
+		},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			var result ACLSetting
+			require.NoError(t, json.Unmarshal([]byte(tc.input), &result))
+			assert.Equal(t, tc.expected, result)
+		})
+	}
+}
+
 func TestAppService_ModifyRule(t *testing.T) {
 	t.Parallel()
 
-	mockResponseJSON := `{"action":1,"created_at":"2019-07-17T10:47:25.588550","description":null,"global_rule":false,"merge_global":true,"modified_at":"2019-07-17T10:48:23.377706Z","name":"DB apps","resource_uri":{"href":"/api/v1/rules/3dnJ7oNoTzm9lYSaLRGAdg","service":"/api/v1/services/b-IAzsVvQfeTT5DTEiXZuw"},"rule_type":1,"settings":[{"operator":"==","type":"user","value":"sd"}],"status":1,"uuid_url":"3dnJ7oNoTzm9lYSaLRGAdg"}`
+	// The API answers with the service: status is "on" or "off" and settings is an object.
+	mockResponseJSON := `{"description":null,"name":"Access Control","service_type":6,"settings":{},"status":"on","uuid_url":"b-IAzsVvQfeTT5DTEiXZuw"}`
 
 	expectedResponse := ModifyRuleResponse{
-		Action:      1,
-		Description: nil,
-		GlobalRule:  false,
-		MergeGlobal: true,
-		ModifiedAt:  Timestamp{time.Date(2019, 7, 17, 10, 48, 23, 377706000, time.UTC)},
-		Name:        "DB apps",
-		ResourceURI: RuleResourceURI{
-			Href:    "/api/v1/rules/3dnJ7oNoTzm9lYSaLRGAdg",
-			Service: "/api/v1/services/b-IAzsVvQfeTT5DTEiXZuw",
-		},
-		RuleType: 1,
-		Settings: []ACLSetting{
-			{Operator: "==", Type: "user", Value: "sd"},
-		},
-		Status:  1,
-		UUIDURL: "3dnJ7oNoTzm9lYSaLRGAdg",
+		Name:        "Access Control",
+		ServiceType: ServiceTypeAccessCtrlInt,
+		Settings:    map[string]any{},
+		Status:      RuleOn,
+		UUIDURL:     "b-IAzsVvQfeTT5DTEiXZuw",
 	}
 
 	testCases := map[string]struct {
@@ -703,14 +831,7 @@ func TestAppService_ModifyRule(t *testing.T) {
 			params: ModifyRuleRequest{
 				ServiceUUIDURL: "service-uuid-123",
 				ContractID:     "ctr_123",
-				Body: RuleBody{
-					Action:      1,
-					Name:        "Test Service",
-					GlobalRule:  true,
-					MergeGlobal: true,
-					RuleType:    1,
-					Status:      1,
-				},
+				Body:           ServiceBody{Name: "Access Control", Status: RuleOn},
 			},
 			mockStatusCode:   http.StatusOK,
 			mockResponseBody: mockResponseJSON,
@@ -720,70 +841,60 @@ func TestAppService_ModifyRule(t *testing.T) {
 				assert.Equal(t, "/crux/v1/mgmt-pop/services/service-uuid-123", r.URL.Path)
 				assert.Equal(t, "ctr_123", r.URL.Query().Get("contractId"))
 
-				var requestBody RuleBody
-				err := json.NewDecoder(r.Body).Decode(&requestBody)
+				body, err := io.ReadAll(r.Body)
 				require.NoError(t, err)
-				assert.Equal(t, int64(1), requestBody.Action)
-				assert.True(t, requestBody.GlobalRule)
-				assert.True(t, requestBody.MergeGlobal)
-				assert.Equal(t, int64(1), requestBody.RuleType)
-				assert.Equal(t, int64(1), requestBody.Status)
+				assert.JSONEq(t, `{"name":"Access Control","status":"on"}`, string(body))
 			},
 		},
-		"successful enable service with settings": {
+		"successful disable service without a name": {
 			params: ModifyRuleRequest{
 				ServiceUUIDURL: "service-uuid-456",
-				Body: RuleBody{
-					Action:      1,
-					Name:        "DB apps",
-					GlobalRule:  false,
-					MergeGlobal: true,
-					RuleType:    1,
-					Settings: []ACLSetting{
-						{Operator: "==", Type: "user", Value: "sd"},
-					},
-					Status: 1,
-				},
+				Body:           ServiceBody{Status: RuleOff},
 			},
 			mockStatusCode:   http.StatusOK,
-			mockResponseBody: mockResponseJSON,
-			expectedResponse: &expectedResponse,
+			mockResponseBody: `{"description":null,"name":"Access Control","service_type":6,"settings":null,"status":"off","uuid_url":"service-uuid-456"}`,
+			expectedResponse: &ModifyRuleResponse{
+				Name:        "Access Control",
+				ServiceType: ServiceTypeAccessCtrlInt,
+				Status:      RuleOff,
+				UUIDURL:     "service-uuid-456",
+			},
+			validateRequest: func(t *testing.T, r *http.Request) {
+				body, err := io.ReadAll(r.Body)
+				require.NoError(t, err)
+				assert.JSONEq(t, `{"status":"off"}`, string(body))
+			},
 		},
 		"empty service UUID URL": {
 			params: ModifyRuleRequest{
-				Body: RuleBody{
-					Action:      1,
-					Name:        "Test Service",
-					GlobalRule:  true,
-					MergeGlobal: true,
-					RuleType:    1,
-					Status:      1,
-				},
+				Body: ServiceBody{Status: RuleOn},
 			},
 			expectError:     true,
 			expectedError:   ErrModifyRule,
 			validationField: "ServiceUUIDURL",
 		},
-		"empty body Name": {
+		"missing status": {
 			params: ModifyRuleRequest{
 				ServiceUUIDURL: "service-uuid-123",
-				Body:           RuleBody{},
+				Body:           ServiceBody{Name: "Access Control"},
 			},
 			expectError:     true,
 			expectedError:   ErrModifyRule,
-			validationField: "Name",
+			validationField: "Status",
+		},
+		"status the API doesn't accept": {
+			params: ModifyRuleRequest{
+				ServiceUUIDURL: "service-uuid-123",
+				Body:           ServiceBody{Status: "enabled"},
+			},
+			expectError:     true,
+			expectedError:   ErrModifyRule,
+			validationField: "Status",
 		},
 		"server error during enable": {
 			params: ModifyRuleRequest{
 				ServiceUUIDURL: "service-uuid-error",
-				Body: RuleBody{
-					Action:      1,
-					Name:        "Test Service",
-					GlobalRule:  true,
-					MergeGlobal: true,
-					RuleType:    1,
-					Status:      1,
-				},
+				Body:           ServiceBody{Status: RuleOn},
 			},
 			mockStatusCode: http.StatusInternalServerError,
 			expectError:    true,
@@ -792,14 +903,7 @@ func TestAppService_ModifyRule(t *testing.T) {
 		"bad request error": {
 			params: ModifyRuleRequest{
 				ServiceUUIDURL: "service-uuid-bad",
-				Body: RuleBody{
-					Action:      1,
-					Name:        "Test Service",
-					GlobalRule:  true,
-					MergeGlobal: true,
-					RuleType:    1,
-					Status:      0,
-				},
+				Body:           ServiceBody{Status: RuleOff},
 			},
 			mockStatusCode: http.StatusBadRequest,
 			expectError:    true,
@@ -808,14 +912,7 @@ func TestAppService_ModifyRule(t *testing.T) {
 		"malformed JSON response": {
 			params: ModifyRuleRequest{
 				ServiceUUIDURL: "service-uuid-123",
-				Body: RuleBody{
-					Action:      1,
-					Name:        "Test Service",
-					GlobalRule:  true,
-					MergeGlobal: true,
-					RuleType:    1,
-					Status:      1,
-				},
+				Body:           ServiceBody{Status: RuleOn},
 			},
 			mockStatusCode:   http.StatusOK,
 			mockResponseBody: `invalid json{`,
@@ -984,6 +1081,7 @@ func TestGetACLService(t *testing.T) {
 				if tc.params.ContractID != "" {
 					assert.Equal(t, tc.params.ContractID, r.URL.Query().Get("contractId"))
 				}
+				assert.Equal(t, "true", r.URL.Query().Get("expand"))
 				assert.Equal(t, tc.expectedLimit, r.URL.Query().Get("limit"))
 				assert.Equal(t, tc.expectedOffset, r.URL.Query().Get("offset"))
 

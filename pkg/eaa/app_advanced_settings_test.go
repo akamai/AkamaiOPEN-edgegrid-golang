@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/ptr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -114,6 +115,18 @@ func TestAdvancedSettings_UnmarshalJSON(t *testing.T) {
 			input:    `{"x_wapp_pool_size":20}`,
 			expected: AdvancedSettings{XWappPoolSize: 20},
 		},
+		"request_parameters as an object": {
+			input:    `{"request_parameters":{"param":"value"}}`,
+			expected: AdvancedSettings{RequestParameters: map[string]any{"param": "value"}},
+		},
+		"request_parameters null": {
+			input:    `{"request_parameters":null}`,
+			expected: AdvancedSettings{},
+		},
+		"empty and null clearable strings": {
+			input:    `{"keytab":"","jwt_issuers":null,"idp_idle_expiry":"","idp_max_expiry":null}`,
+			expected: AdvancedSettings{Keytab: ptr.To(""), IDPIdleExpiry: ptr.To("")},
+		},
 	}
 
 	for name, tc := range tests {
@@ -208,6 +221,59 @@ func TestAdvancedSettings_MarshalJSON(t *testing.T) {
 		"x_wapp_pool_size": {
 			input:    AdvancedSettings{XWappPoolSize: 20},
 			expected: map[string]string{"x_wapp_pool_size": `"20"`},
+		},
+		"unset clearable strings and lists are omitted": {
+			input: AdvancedSettings{},
+			expected: map[string]string{
+				"keytab":               "",
+				"preauth_enforce_url":  "",
+				"rdp_window_width":     "",
+				"single_host_fqdn":     "",
+				"jwt_issuers":          "",
+				"form_post_url":        "",
+				"custom_headers":       "",
+				"form_post_attributes": "",
+				"rdp_remote_apps":      "",
+			},
+		},
+		"empty clearable strings and lists are sent to clear them": {
+			input: AdvancedSettings{
+				Keytab:             ptr.To(""),
+				PreauthEnforceURL:  ptr.To(""),
+				RDPWindowWidth:     ptr.To(""),
+				SingleHostFQDN:     ptr.To(""),
+				JWTIssuers:         ptr.To(""),
+				FormPostURL:        ptr.To(""),
+				CustomHeaders:      []CustomHeader{},
+				FormPostAttributes: []string{},
+				RDPRemoteApps:      []RemoteApp{},
+			},
+			expected: map[string]string{
+				"keytab":               `""`,
+				"preauth_enforce_url":  `""`,
+				"rdp_window_width":     `""`,
+				"single_host_fqdn":     `""`,
+				"jwt_issuers":          `""`,
+				"form_post_url":        `""`,
+				"custom_headers":       `[]`,
+				"form_post_attributes": `[]`,
+				"rdp_remote_apps":      `[]`,
+			},
+		},
+		"idp expiry values are sent as strings, and as null when unset": {
+			input: AdvancedSettings{IDPIdleExpiry: ptr.To("3600")},
+			expected: map[string]string{
+				"idp_idle_expiry": `"3600"`,
+				"idp_max_expiry":  `null`,
+			},
+		},
+		"request_parameters are sent as an object": {
+			input:    AdvancedSettings{RequestParameters: map[string]any{"param": "value"}},
+			expected: map[string]string{"request_parameters": `{"param":"value"}`},
+		},
+		"unset request_parameters are sent as null": {
+			input:    AdvancedSettings{},
+			expected: map[string]string{"request_parameters": `null`},
 		},
 	}
 

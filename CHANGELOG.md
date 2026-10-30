@@ -57,6 +57,7 @@
         * [UpdateG2O](https://techdocs.akamai.com/eaa-api/reference/post-app-g2o): Enabled or refreshed G2O state for an application.
         * [UpdateEdgeAuthentication](https://techdocs.akamai.com/eaa-api/reference/post-app-edgekey): Enabled or refreshed edge authentication state for an application.
         * [DeployApplication](https://techdocs.akamai.com/eaa-api/reference/post-app-deploy): Deployed an application.
+        * [RevokeApplication](https://techdocs.akamai.com/eaa-api/reference/post-app-revoke): Removed the configuration of a deployed application from deployment.
         * [DeleteApplication](https://techdocs.akamai.com/eaa-api/reference/delete-app): Deleted an application.
         * [AssignAgents](https://techdocs.akamai.com/eaa-api/reference/post-app-connectors): Assigned agents to an application.
         * `UnAssignAgents`: Unassigned agents from an application.

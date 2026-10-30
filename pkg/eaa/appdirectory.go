@@ -54,6 +54,9 @@ type (
 
 		// Body contains the request body for the directory assignment.
 		Body AssignIDPDirectoryBody
+
+		// ContractID is the optional Akamai contract identifier scoping the request.
+		ContractID string
 	}
 
 	// AssignIDPDirectoryGroupsBodyItem is a single item in the AssignIDPDirectoryGroups request body.
@@ -78,26 +81,9 @@ type (
 
 		// Body contains the request body for the group assignment.
 		Body AssignIDPDirectoryGroupsBody
-	}
 
-	// AssignIDPDirectoryApp represents the application in an AssignIDPDirectory response.
-	AssignIDPDirectoryApp struct {
-
-		// AppUUIDURL is the application UUID URL.
-		AppUUIDURL string `json:"app_uuid_url"`
-
-		// Name is the application name.
-		Name string `json:"name"`
-	}
-
-	// AssignIDPDirectoryDirectory represents the directory in an AssignIDPDirectory response.
-	AssignIDPDirectoryDirectory struct {
-
-		// DirectoryUUIDURL is the directory UUID URL.
-		DirectoryUUIDURL string `json:"directory_uuid_url"`
-
-		// Name is the directory name.
-		Name string `json:"name"`
+		// ContractID is the optional Akamai contract identifier scoping the request.
+		ContractID string
 	}
 
 	// AssignIDPDirectoryResourceURI represents the resource URI in an AssignIDPDirectory response.
@@ -113,14 +99,17 @@ type (
 		Href string `json:"href"`
 	}
 
-	// AssignIDPDirectoryResponse represents the API response for assigning a directory to an application.
-	AssignIDPDirectoryResponse struct {
+	// AssignIDPDirectoryResponse represents the API response for assigning directories to an application.
+	AssignIDPDirectoryResponse []AppDirectoryAssignment
 
-		// App is the associated application.
-		App AssignIDPDirectoryApp `json:"app"`
+	// AppDirectoryAssignment represents an app-directory association returned by AssignIDPDirectory.
+	AppDirectoryAssignment struct {
 
-		// Directory is the associated directory.
-		Directory AssignIDPDirectoryDirectory `json:"directory"`
+		// App is the UUID URL of the associated application.
+		App string `json:"app"`
+
+		// Directory is the UUID URL of the associated directory.
+		Directory string `json:"directory"`
 
 		// EnableMFA is the MFA setting for this association.
 		EnableMFA string `json:"enable_mfa"`
@@ -167,8 +156,8 @@ type (
 		UUIDURL string `json:"uuid_url"`
 	}
 
-	// AssignIDPDirectoryGroupsResponse is the response element type for AssignIDPDirectoryGroups.
-	AssignIDPDirectoryGroupsResponse = []AppGroupObject
+	// AssignIDPDirectoryGroupsResponse is the response type for AssignIDPDirectoryGroups.
+	AssignIDPDirectoryGroupsResponse []AppGroupObject
 )
 
 // Validate validates AppGroupAssignment.
@@ -231,8 +220,8 @@ func (r AssignIDPDirectoryGroupsRequest) Validate() error {
 	})
 }
 
-// AssignIDPDirectory assigns a single directory to an application.
-func (e *eaa) AssignIDPDirectory(ctx context.Context, params AssignIDPDirectoryRequest) (*AssignIDPDirectoryResponse, error) {
+// AssignIDPDirectory assigns directories to an application.
+func (e *eaa) AssignIDPDirectory(ctx context.Context, params AssignIDPDirectoryRequest) (AssignIDPDirectoryResponse, error) {
 	logger := e.Log(ctx)
 	logger.Debug("AssignIDPDirectory")
 
@@ -240,7 +229,10 @@ func (e *eaa) AssignIDPDirectory(ctx context.Context, params AssignIDPDirectoryR
 		return nil, fmt.Errorf("%w: %w: %w", ErrAssignDirectoryFailure, ErrStructValidation, err)
 	}
 
-	req, err := request.NewPost(ctx, "/crux/v1/mgmt-pop/appdirectories").WithBody(params.Body).Build()
+	req, err := request.NewPost(ctx, "/crux/v1/mgmt-pop/appdirectories").
+		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrAssignDirectoryFailure, err)
 	}
@@ -256,7 +248,7 @@ func (e *eaa) AssignIDPDirectory(ctx context.Context, params AssignIDPDirectoryR
 		return nil, fmt.Errorf("%w: %w", ErrAssignDirectoryFailure, e.Error(resp))
 	}
 
-	return &result, nil
+	return result, nil
 }
 
 // AssignIDPDirectoryGroups assigns selected groups from a directory to an application.
@@ -269,13 +261,14 @@ func (e *eaa) AssignIDPDirectoryGroups(ctx context.Context, params AssignIDPDire
 	}
 
 	req, err := request.NewPost(ctx, "/crux/v1/mgmt-pop/appgroups").
+		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
 		WithBody(params.Body).
 		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrAssignGroupFailure, err)
 	}
 
-	var result []AppGroupObject
+	var result AssignIDPDirectoryGroupsResponse
 	resp, err := e.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %w", ErrAssignGroupFailure, err)

@@ -963,6 +963,40 @@ func TestCreateCertificate(t *testing.T) {
 			expectedError:   ErrCreateCertificate,
 			validationField: "HostName",
 		},
+		"validation failure - uploaded missing Name": {
+			request: CreateCertificateRequest{
+				Body: CreateCertificateBody{
+					CertType:   CertTypeAppInt,
+					Cert:       "-----BEGIN CERTIFICATE-----",
+					PrivateKey: "-----BEGIN PRIVATE KEY-----",
+				},
+			},
+			expectError:     true,
+			expectedError:   ErrCreateCertificate,
+			validationField: "Name",
+		},
+		"validation failure - CA missing Name": {
+			request: CreateCertificateRequest{
+				Body: CreateCertificateBody{
+					CertType: CertTypeCAInt,
+					Cert:     "-----BEGIN CERTIFICATE-----",
+				},
+			},
+			expectError:     true,
+			expectedError:   ErrCreateCertificate,
+			validationField: "Name",
+		},
+		"validation failure - CA missing Cert": {
+			request: CreateCertificateRequest{
+				Body: CreateCertificateBody{
+					CertType: CertTypeCAInt,
+					Name:     "ca-cert",
+				},
+			},
+			expectError:     true,
+			expectedError:   ErrCreateCertificate,
+			validationField: "Cert",
+		},
 		"validation failure - uploaded missing Cert": {
 			request: CreateCertificateRequest{
 				Body: CreateCertificateBody{
@@ -1356,6 +1390,40 @@ func TestUpdateCertificate(t *testing.T) {
 			},
 			expectedError:   ErrUpdateCertificate,
 			validationField: "CertType",
+		},
+		"validation failure - uploaded missing Name": {
+			request: UpdateCertificateRequest{
+				CertUUIDURL: "cert-123",
+				Body: UpdateCertificateBody{
+					CertType:   CertTypeAppInt,
+					Cert:       "-----BEGIN CERTIFICATE-----\nMIID...\n-----END CERTIFICATE-----",
+					PrivateKey: "-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----",
+				},
+			},
+			expectedError:   ErrUpdateCertificate,
+			validationField: "Name",
+		},
+		"validation failure - CA missing Name": {
+			request: UpdateCertificateRequest{
+				CertUUIDURL: "cert-456",
+				Body: UpdateCertificateBody{
+					CertType: CertTypeCAInt,
+					Cert:     "-----BEGIN CERTIFICATE-----\nMIID...\n-----END CERTIFICATE-----",
+				},
+			},
+			expectedError:   ErrUpdateCertificate,
+			validationField: "Name",
+		},
+		"validation failure - CA missing Cert": {
+			request: UpdateCertificateRequest{
+				CertUUIDURL: "cert-456",
+				Body: UpdateCertificateBody{
+					CertType: CertTypeCAInt,
+					Name:     "updated-ca",
+				},
+			},
+			expectedError:   ErrUpdateCertificate,
+			validationField: "Cert",
 		},
 		"validation failure - uploaded missing Cert": {
 			request: UpdateCertificateRequest{

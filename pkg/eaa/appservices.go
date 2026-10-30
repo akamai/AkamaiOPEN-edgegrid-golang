@@ -2,6 +2,7 @@ package eaa
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,6 +13,25 @@ import (
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
+
+var validAccessRuleSettingTypes = []any{
+	AccessRuleSettingURL,
+	AccessRuleSettingGroup,
+	AccessRuleSettingUser,
+	AccessRuleSettingClientIP,
+	AccessRuleSettingCountry,
+	AccessRuleSettingTime,
+	AccessRuleSettingMethod,
+	AccessRuleSettingBrowser,
+	AccessRuleSettingOS,
+	AccessRuleSettingDevice,
+	AccessRuleSettingEAAClientAppHost,
+	AccessRuleSettingEAAClientAppPort,
+	AccessRuleSettingEAAClientAppProtocol,
+	AccessRuleSettingDevicePosture,
+	AccessRuleSettingDeviceRiskTier,
+	AccessRuleSettingDeviceRiskTag,
+}
 
 var validServiceTypes = map[int64]bool{
 	ServiceTypeWAFInt:          true,
@@ -83,7 +103,7 @@ type (
 		RuleType int64 `json:"rule_type"`
 
 		// Settings is the list of defined rule settings.
-		Settings []ACLSetting `json:"settings,omitempty"`
+		Settings []ACLSetting `json:"settings,omitzero"`
 
 		// Status is the rule status (0 for disabled, 1 for enabled).
 		Status int64 `json:"status"`
@@ -136,8 +156,38 @@ type (
 		UUIDURL string `json:"uuid_url"`
 	}
 
-	// ModifyRuleResponse is the response type for ModifyRule.
-	ModifyRuleResponse = ServiceRuleResponse
+	// ModifyRuleResponse represents the service returned by ModifyRule.
+	ModifyRuleResponse struct {
+
+		// Description is a description of the service.
+		Description *string `json:"description"`
+
+		// Name is the service name.
+		Name string `json:"name"`
+
+		// ServiceType is the numeric identifier for the service type.
+		ServiceType int64 `json:"service_type"`
+
+		// Settings are the service-specific settings. They are empty for the access control service.
+		Settings map[string]any `json:"settings"`
+
+		// Status is the service state: RuleOn or RuleOff.
+		Status string `json:"status"`
+
+		// UUIDURL is the URL-safe UUID of the service.
+		UUIDURL string `json:"uuid_url"`
+	}
+
+	// ServiceBody contains the request body fields for ModifyRule, which enables or disables a service.
+	ServiceBody struct {
+
+		// Name is the service name. The name is left unchanged when empty.
+		Name string `json:"name,omitempty"`
+
+		// Status is the service state: RuleOn or RuleOff. It is always sent because the API disables a service
+		// whose status is missing.
+		Status string `json:"status"`
+	}
 
 	// CreateAccessRuleResponse is the response type for CreateAccessRule.
 	CreateAccessRuleResponse = ServiceRuleResponse
@@ -145,7 +195,7 @@ type (
 	// ModifyAccessRuleResponse is the response type for ModifyAccessRule.
 	ModifyAccessRuleResponse = ServiceRuleResponse
 
-	// ModifyRuleRequest contains request parameters for CreateAccessRuleRequest and ModifyAccessRuleRequest.
+	// ModifyRuleRequest contains request parameters for ModifyRule.
 	ModifyRuleRequest struct {
 
 		// ServiceUUIDURL is the URL-safe UUID of the service to enable or disable (path parameter).
@@ -155,7 +205,7 @@ type (
 		ContractID string
 
 		// Body contains the request body fields for enabling or disabling the service.
-		Body RuleBody
+		Body ServiceBody
 	}
 
 	// CreateAccessRuleRequest contains request parameters for CreateAccessRule.
@@ -303,6 +353,13 @@ func (r RuleBody) Validate() error {
 	}.Filter()
 }
 
+// Validate validates ServiceBody.
+func (b ServiceBody) Validate() error {
+	return validation.Errors{
+		"Status": validation.Validate(b.Status, validation.Required, validation.In(RuleOn, RuleOff)),
+	}.Filter()
+}
+
 // Validate validates ModifyRuleRequest.
 func (r ModifyRuleRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
@@ -340,9 +397,30 @@ func (r DeleteAccessRuleRequest) Validate() error {
 func (r ACLSetting) Validate() error {
 	return validation.Errors{
 		"Operator": validation.Validate(r.Operator, validation.Required, validation.In(OperatorIs, OperatorIsNot)),
-		"Type":     validation.Validate(r.Type, validation.Required, validation.In(AccessRuleSettingURL, AccessRuleSettingGroup, AccessRuleSettingUser, AccessRuleSettingClientIP, AccessRuleSettingCountry, AccessRuleSettingTime, AccessRuleSettingMethod)),
+		"Type":     validation.Validate(r.Type, validation.Required, validation.In(validAccessRuleSettingTypes...)),
 		"Value":    validation.Validate(r.Value, validation.Required),
 	}.Filter()
+}
+
+// UnmarshalJSON decodes an ACL setting. The API returns the values of some setting types, such as device posture,
+// as numbers or objects instead of strings; those values are kept as their JSON text.
+func (r *ACLSetting) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		Operator string          `json:"operator"`
+		Type     string          `json:"type"`
+		Value    json.RawMessage `json:"value"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	r.Operator, r.Type, r.Value = raw.Operator, raw.Type, ""
+	if len(raw.Value) == 0 || string(raw.Value) == "null" {
+		return nil
+	}
+	if err := json.Unmarshal(raw.Value, &r.Value); err != nil {
+		r.Value = string(raw.Value)
+	}
+	return nil
 }
 
 // Validate validates an access control rule.
@@ -476,7 +554,7 @@ func (e *eaa) ModifyAccessRule(ctx context.Context, params ModifyAccessRuleReque
 	return &result, nil
 }
 
-// ModifyRule modifies a rule.
+// ModifyRule enables or disables a service.
 func (e *eaa) ModifyRule(ctx context.Context, params ModifyRuleRequest) (*ModifyRuleResponse, error) {
 	logger := e.Log(ctx)
 	logger.Debug("ModifyRule", "serviceUUIDURL", params.ServiceUUIDURL)
@@ -517,6 +595,7 @@ func (e *eaa) GetACLService(ctx context.Context, params GetACLServiceRequest) (*
 	}
 
 	req, err := request.NewGet(ctx, "/crux/v1/mgmt-pop/apps/%s/services", params.AppUUIDURL).
+		AddQueryParam("expand", "true").
 		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
 		AddQueryParamIf("limit", strconv.FormatInt(params.Limit, 10), params.Limit > 0).
 		AddQueryParamIf("offset", strconv.FormatInt(params.Offset, 10), params.Offset > 0).

@@ -326,8 +326,12 @@ func (r CreateCertificateBody) Validate() error {
 	case CertTypeAppSSCInt:
 		errs["HostName"] = validation.Validate(r.HostName, validation.Required)
 	case CertTypeAppInt:
+		errs["Name"] = validation.Validate(r.Name, validation.Required)
 		errs["Cert"] = validation.Validate(r.Cert, validation.Required)
 		errs["PrivateKey"] = validation.Validate(r.PrivateKey, validation.Required)
+	case CertTypeAgentInt, CertTypeInternalInt, CertTypeUserInt, CertTypeCAInt:
+		errs["Name"] = validation.Validate(r.Name, validation.Required)
+		errs["Cert"] = validation.Validate(r.Cert, validation.Required)
 	}
 	return errs.Filter()
 }
@@ -378,8 +382,12 @@ func (r UpdateCertificateBody) Validate() error {
 	}
 	switch r.CertType {
 	case CertTypeAppInt:
+		errs["Name"] = validation.Validate(r.Name, validation.Required)
 		errs["Cert"] = validation.Validate(r.Cert, validation.Required)
 		errs["PrivateKey"] = validation.Validate(r.PrivateKey, validation.Required)
+	case CertTypeAgentInt, CertTypeInternalInt, CertTypeUserInt, CertTypeAppSSCInt, CertTypeCAInt:
+		errs["Name"] = validation.Validate(r.Name, validation.Required)
+		errs["Cert"] = validation.Validate(r.Cert, validation.Required)
 	}
 	return errs.Filter()
 }

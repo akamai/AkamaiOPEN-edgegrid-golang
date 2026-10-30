@@ -89,6 +89,15 @@ type (
 		ContractID string
 	}
 
+	// RevokeApplicationRequest contains request parameters for RevokeApplication.
+	RevokeApplicationRequest struct {
+		// AppUUIDURL is the UUID URL of the application to revoke.
+		AppUUIDURL string
+
+		// ContractID is the optional Akamai contract identifier scoping the request.
+		ContractID string
+	}
+
 	// GetApplicationRequest contains request parameters for GetApplication.
 	GetApplicationRequest struct {
 		// AppUUIDURL is the UUID URL of the application to retrieve.
@@ -176,7 +185,7 @@ type (
 		SSLCACert string `json:"ssl_ca_cert"`
 
 		// AppCategory is the category of the application.
-		AppCategory AppCategory `json:"app_category"`
+		AppCategory *AppCategory `json:"app_category"`
 
 		// AppBundle is the app bundle UUID.
 		AppBundle string `json:"app_bundle,omitempty"`
@@ -456,7 +465,13 @@ type (
 	// DeployApplicationResponse represents the API response for deploying an application.
 	DeployApplicationResponse struct {
 		// CMDID is the deployment command identifier.
-		CMDID int64 `json:"cmdid"`
+		CMDID string `json:"cmdid"`
+	}
+
+	// RevokeApplicationResponse represents the API response for revoking an application from deployment.
+	RevokeApplicationResponse struct {
+		// Status is the status message of the revoke request.
+		Status string `json:"status"`
 	}
 
 	// App represents a simplified application structure returned by the list endpoint.
@@ -519,6 +534,13 @@ func (r DeployApplicationRequest) Validate() error {
 
 // Validate validates DeleteApplicationRequest.
 func (r DeleteApplicationRequest) Validate() error {
+	return edgegriderr.ParseValidationErrors(validation.Errors{
+		"AppUUIDURL": validation.Validate(r.AppUUIDURL, validation.Required),
+	})
+}
+
+// Validate validates RevokeApplicationRequest.
+func (r RevokeApplicationRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
 		"AppUUIDURL": validation.Validate(r.AppUUIDURL, validation.Required),
 	})
@@ -675,6 +697,34 @@ func (e *eaa) DeployApplication(ctx context.Context, params DeployApplicationReq
 		return nil, fmt.Errorf("%w: %w", ErrDeployApplication, e.Error(resp))
 	}
 	return &deployAppResp, nil
+}
+
+// RevokeApplication removes the configuration of a deployed application from deployment.
+func (e *eaa) RevokeApplication(ctx context.Context, params RevokeApplicationRequest) (*RevokeApplicationResponse, error) {
+	logger := e.Log(ctx)
+	logger.Debug("RevokeApplication")
+
+	if err := params.Validate(); err != nil {
+		return nil, fmt.Errorf("%w: %w: %w", ErrRevokeApplication, ErrStructValidation, err)
+	}
+
+	req, err := request.NewPost(ctx, "/crux/v1/mgmt-pop/apps/%s/revoke", params.AppUUIDURL).
+		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		Build()
+	if err != nil {
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrRevokeApplication, err)
+	}
+
+	var revokeAppResp RevokeApplicationResponse
+	resp, err := e.Exec(req, &revokeAppResp)
+	if err != nil {
+		return nil, fmt.Errorf("%w: request failed: %w", ErrRevokeApplication, err)
+	}
+	defer session.CloseResponseBody(resp)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w: %w", ErrRevokeApplication, e.Error(resp))
+	}
+	return &revokeAppResp, nil
 }
 
 // DeleteApplication deletes an application.

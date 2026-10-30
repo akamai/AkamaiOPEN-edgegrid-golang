@@ -13,16 +13,11 @@ import (
 func TestAssignIDPDirectory(t *testing.T) {
 	t.Parallel()
 
-	expectedResponse := AssignIDPDirectoryResponse{
-		App: AssignIDPDirectoryApp{
-			AppUUIDURL: "test-app-123",
-			Name:       "SaaS App",
-		},
-		Directory: AssignIDPDirectoryDirectory{
-			DirectoryUUIDURL: "dir-uuid-123",
-			Name:             "Cloud Directory",
-		},
-		EnableMFA: "inherit",
+	// The API answers with a list of app-directory associations, referencing the app and directory by UUID URL.
+	expectedResponse := AssignIDPDirectoryResponse{{
+		App:       "test-app-123",
+		Directory: "dir-uuid-123",
+		EnableMFA: "enable",
 		Resource:  "appdirectories",
 		ResourceURI: AssignIDPDirectoryResourceURI{
 			Apps:        "/api/v1/apps/test-app-123",
@@ -30,18 +25,11 @@ func TestAssignIDPDirectory(t *testing.T) {
 			Href:        "/api/v1/appdirectories/flaeNl3wRfmjzvUBUVJsgw",
 		},
 		UUIDURL: "flaeNl3wRfmjzvUBUVJsgw",
-	}
+	}}
 
-	expectedResponseNilMFA := AssignIDPDirectoryResponse{
-		App: AssignIDPDirectoryApp{
-			AppUUIDURL: "test-app-456",
-			Name:       "SaaS App",
-		},
-		Directory: AssignIDPDirectoryDirectory{
-			DirectoryUUIDURL: "dir-uuid-456",
-			Name:             "Cloud Directory",
-		},
-		EnableMFA: "inherit",
+	expectedResponseNilMFA := AssignIDPDirectoryResponse{{
+		App:       "test-app-456",
+		Directory: "dir-uuid-456",
 		Resource:  "appdirectories",
 		ResourceURI: AssignIDPDirectoryResourceURI{
 			Apps:        "/api/v1/apps/test-app-456",
@@ -49,7 +37,7 @@ func TestAssignIDPDirectory(t *testing.T) {
 			Href:        "/api/v1/appdirectories/flaeNl3wRfmjzvUBUVJsgw",
 		},
 		UUIDURL: "flaeNl3wRfmjzvUBUVJsgw",
-	}
+	}}
 
 	testCases := map[string]struct {
 		params           AssignIDPDirectoryRequest
@@ -57,12 +45,13 @@ func TestAssignIDPDirectory(t *testing.T) {
 		mockResponseBody string
 		expectError      bool
 		expectedError    error
-		expectedResponse *AssignIDPDirectoryResponse
+		expectedResponse AssignIDPDirectoryResponse
 		validationField  string
 		withError        func(*testing.T, error)
 	}{
 		"successful directory assignment": {
 			params: AssignIDPDirectoryRequest{
+				ContractID: "ctr_123",
 				Body: AssignIDPDirectoryBody{
 					Data: []AssignIDPDirectoryBodyItem{
 						{
@@ -73,8 +62,8 @@ func TestAssignIDPDirectory(t *testing.T) {
 				},
 			},
 			mockStatusCode:   http.StatusOK,
-			mockResponseBody: `{"app":{"app_uuid_url":"test-app-123","name":"SaaS App"},"directory":{"directory_uuid_url":"dir-uuid-123","name":"Cloud Directory"},"enable_mfa":"inherit","resource":"appdirectories","resource_uri":{"apps":"/api/v1/apps/test-app-123","directories":"/api/v1/directories/dir-uuid-123","href":"/api/v1/appdirectories/flaeNl3wRfmjzvUBUVJsgw"},"uuid_url":"flaeNl3wRfmjzvUBUVJsgw"}`,
-			expectedResponse: &expectedResponse,
+			mockResponseBody: `[{"app":"test-app-123","directory":"dir-uuid-123","enable_mfa":"enable","resource":"appdirectories","resource_uri":{"apps":"/api/v1/apps/test-app-123","directories":"/api/v1/directories/dir-uuid-123","href":"/api/v1/appdirectories/flaeNl3wRfmjzvUBUVJsgw"},"uuid_url":"flaeNl3wRfmjzvUBUVJsgw"}]`,
+			expectedResponse: expectedResponse,
 		},
 		"successful directory assignment with nil MFA": {
 			params: AssignIDPDirectoryRequest{
@@ -88,8 +77,8 @@ func TestAssignIDPDirectory(t *testing.T) {
 				},
 			},
 			mockStatusCode:   http.StatusOK,
-			mockResponseBody: `{"app":{"app_uuid_url":"test-app-456","name":"SaaS App"},"directory":{"directory_uuid_url":"dir-uuid-456","name":"Cloud Directory"},"enable_mfa":"inherit","resource":"appdirectories","resource_uri":{"apps":"/api/v1/apps/test-app-456","directories":"/api/v1/directories/dir-uuid-456","href":"/api/v1/appdirectories/flaeNl3wRfmjzvUBUVJsgw"},"uuid_url":"flaeNl3wRfmjzvUBUVJsgw"}`,
-			expectedResponse: &expectedResponseNilMFA,
+			mockResponseBody: `[{"app":"test-app-456","directory":"dir-uuid-456","enable_mfa":null,"resource":"appdirectories","resource_uri":{"apps":"/api/v1/apps/test-app-456","directories":"/api/v1/directories/dir-uuid-456","href":"/api/v1/appdirectories/flaeNl3wRfmjzvUBUVJsgw"},"uuid_url":"flaeNl3wRfmjzvUBUVJsgw"}]`,
+			expectedResponse: expectedResponseNilMFA,
 		},
 		"successful directory assignment with empty apps": {
 			params: AssignIDPDirectoryRequest{
@@ -103,8 +92,8 @@ func TestAssignIDPDirectory(t *testing.T) {
 				},
 			},
 			mockStatusCode:   http.StatusOK,
-			mockResponseBody: `{"app":{"app_uuid_url":"test-app-123","name":"SaaS App"},"directory":{"directory_uuid_url":"dir-uuid-123","name":"Cloud Directory"},"enable_mfa":"inherit","resource":"appdirectories","resource_uri":{"apps":"/api/v1/apps/test-app-123","directories":"/api/v1/directories/dir-uuid-123","href":"/api/v1/appdirectories/flaeNl3wRfmjzvUBUVJsgw"},"uuid_url":"flaeNl3wRfmjzvUBUVJsgw"}`,
-			expectedResponse: &expectedResponse,
+			mockResponseBody: `[{"app":"test-app-123","directory":"dir-uuid-123","enable_mfa":"enable","resource":"appdirectories","resource_uri":{"apps":"/api/v1/apps/test-app-123","directories":"/api/v1/directories/dir-uuid-123","href":"/api/v1/appdirectories/flaeNl3wRfmjzvUBUVJsgw"},"uuid_url":"flaeNl3wRfmjzvUBUVJsgw"}]`,
+			expectedResponse: expectedResponse,
 		},
 		"directory assignment fails with bad request": {
 			params: AssignIDPDirectoryRequest{
@@ -251,6 +240,7 @@ func TestAssignIDPDirectory(t *testing.T) {
 				requestMade = true
 				assert.Equal(t, http.MethodPost, r.Method)
 				assert.Equal(t, "/crux/v1/mgmt-pop/appdirectories", r.URL.Path)
+				assert.Equal(t, tc.params.ContractID, r.URL.Query().Get("contractId"))
 
 				var reqBody AssignIDPDirectoryBody
 				err := json.NewDecoder(r.Body).Decode(&reqBody)
@@ -304,12 +294,13 @@ func TestAssignIDPDirectoryGroups(t *testing.T) {
 		mockResponseBody string
 		expectError      bool
 		expectedError    error
-		expectedResponse []AppGroupObject
+		expectedResponse AssignIDPDirectoryGroupsResponse
 		validationField  string
 		withError        func(*testing.T, error)
 	}{
 		"successful group assignment": {
 			params: AssignIDPDirectoryGroupsRequest{
+				ContractID: "ctr_123",
 				Body: AssignIDPDirectoryGroupsBody{
 					Data: []AssignIDPDirectoryGroupsBodyItem{
 						{
@@ -324,7 +315,7 @@ func TestAssignIDPDirectoryGroups(t *testing.T) {
 			},
 			mockStatusCode:   http.StatusOK,
 			mockResponseBody: `[{"app":"test-app-123","enable_mfa":"inherit","group":"uuid-1","resource_uri":{"apps":"/api/v1/apps/test-app-123","groups":"/api/v1/groups/uuid-1","href":"/api/v1/appgroups/QxzQAeHNQQWuRPxZ23LLfQ"},"uuid_url":"QxzQAeHNQQWuRPxZ23LLfQ"},{"app":"test-app-123","enable_mfa":"inherit","group":"uuid-2","resource_uri":{"apps":"/api/v1/apps/test-app-123","groups":"/api/v1/groups/uuid-2","href":"/api/v1/appgroups/sM9aYErkSYO_gVCV86dqGg"},"uuid_url":"sM9aYErkSYO_gVCV86dqGg"}]`,
-			expectedResponse: []AppGroupObject{
+			expectedResponse: AssignIDPDirectoryGroupsResponse{
 				{
 					App:       "test-app-123",
 					EnableMFA: "inherit",
@@ -364,7 +355,7 @@ func TestAssignIDPDirectoryGroups(t *testing.T) {
 			},
 			mockStatusCode:   http.StatusOK,
 			mockResponseBody: `[{"app":"test-app-456","enable_mfa":"inherit","group":"uuid-1","resource_uri":{"apps":"/api/v1/apps/test-app-456","groups":"/api/v1/groups/uuid-1","href":"/api/v1/appgroups/QxzQAeHNQQWuRPxZ23LLfQ"},"uuid_url":"QxzQAeHNQQWuRPxZ23LLfQ"}]`,
-			expectedResponse: []AppGroupObject{
+			expectedResponse: AssignIDPDirectoryGroupsResponse{
 				{
 					App:       "test-app-456",
 					EnableMFA: "inherit",
@@ -523,6 +514,7 @@ func TestAssignIDPDirectoryGroups(t *testing.T) {
 				requestMade = true
 				assert.Equal(t, http.MethodPost, r.Method)
 				assert.Equal(t, "/crux/v1/mgmt-pop/appgroups", r.URL.Path)
+				assert.Equal(t, tc.params.ContractID, r.URL.Query().Get("contractId"))
 
 				var reqBody AssignIDPDirectoryGroupsBody
 				err := json.NewDecoder(r.Body).Decode(&reqBody)

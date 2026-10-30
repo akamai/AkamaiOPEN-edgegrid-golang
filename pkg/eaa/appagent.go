@@ -108,7 +108,7 @@ type (
 	}
 
 	// AssignAgentsResponse is the response type for AssignAgents.
-	AssignAgentsResponse = AppAgentObject
+	AssignAgentsResponse []AppAgentObject
 )
 
 // Validate validates AssignAgentsRequest.
@@ -169,7 +169,7 @@ func (e *eaa) ListAppAgents(ctx context.Context, params ListAppAgentsRequest) (*
 }
 
 // AssignAgents assigns agents to an application.
-func (e *eaa) AssignAgents(ctx context.Context, params AssignAgentsRequest) (*AssignAgentsResponse, error) {
+func (e *eaa) AssignAgents(ctx context.Context, params AssignAgentsRequest) (AssignAgentsResponse, error) {
 	logger := e.Log(ctx)
 	logger.Debug("AssignAgents")
 
@@ -185,17 +185,17 @@ func (e *eaa) AssignAgents(ctx context.Context, params AssignAgentsRequest) (*As
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrAssignAgents, err)
 	}
 
-	var assignAgentResp AppAgentObject
+	var assignAgentResp AssignAgentsResponse
 	resp, err := e.Exec(req, &assignAgentResp)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %w", ErrAssignAgents, err)
 	}
 	defer session.CloseResponseBody(resp)
 
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		return nil, fmt.Errorf("%w: %w", ErrAssignAgents, e.Error(resp))
 	}
-	return &assignAgentResp, nil
+	return assignAgentResp, nil
 }
 
 // UnAssignAgents unassigns agents from an application.

@@ -718,7 +718,7 @@ func TestUpdateApplication(t *testing.T) {
 					Cert:                   ptr.To("cert-uuid-1"),
 					AuthEnabled:            "yes",
 					SSLCACert:              "ca-cert-content",
-					AppCategory:            AppCategory{Name: "web-apps", UUIDURL: "cat-uuid-1"},
+					AppCategory:            &AppCategory{Name: "web-apps", UUIDURL: "cat-uuid-1"},
 					AppBundle:              "bundle-uuid-1",
 					TLSSuiteType:           ptr.To(int64(1)),
 					TLSSuiteName:           ptr.To("modern"),
@@ -810,6 +810,36 @@ func TestUpdateApplication(t *testing.T) {
 		requireValidationError(t, err, ErrUpdateApplication, "UUIDURL")
 		assert.Nil(t, result)
 		assert.False(t, requestMade)
+	})
+
+	t.Run("app_category is sent as null when unset and as an object when set", func(t *testing.T) {
+		t.Parallel()
+		for name, tc := range map[string]struct {
+			category *AppCategory
+			expected string
+		}{
+			"unset": {expected: `null`},
+			"set":   {category: &AppCategory{Name: "web-apps", UUIDURL: "cat-uuid-1"}, expected: `{"name":"web-apps","uuid_url":"cat-uuid-1"}`},
+		} {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				client, server := mockAPIClient(t, func(w http.ResponseWriter, r *http.Request) {
+					var requestBody map[string]json.RawMessage
+					mustDecodeJSONBody(t, r, &requestBody)
+					require.Contains(t, requestBody, "app_category")
+					assert.JSONEq(t, tc.expected, string(requestBody["app_category"]))
+					w.WriteHeader(http.StatusOK)
+					mustWriteString(t, w, `{}`)
+				})
+				defer server.Close()
+
+				_, err := client.UpdateApplication(context.Background(), UpdateApplicationRequest{
+					UUIDURL: "test-uuid",
+					Body:    UpdateApplicationBody{Name: "app", AppCategory: tc.category},
+				})
+				require.NoError(t, err)
+			})
+		}
 	})
 
 	t.Run("validates body Name is required", func(t *testing.T) {

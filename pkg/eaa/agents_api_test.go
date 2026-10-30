@@ -555,42 +555,62 @@ func TestAssignAgents(t *testing.T) {
 		request          AssignAgentsRequest
 		responseStatus   int
 		responseBody     string
-		expectedResponse *AppAgentObject
+		expectedResponse AssignAgentsResponse
 		expectedError    error
 		validationField  string
 	}{
-		"200 OK": {
+		"201 Created": {
 			request: AssignAgentsRequest{
 				AppUUIDURL: "app-123",
 				Body:       AssignAgentsBody{Agents: []AgentUUIDURL{{UUIDURL: "uuid-1"}, {UUIDURL: "uuid-2"}}},
 			},
-			responseStatus: http.StatusOK,
-			responseBody:   `{"agent":{"uuid_url":"uuid-1"},"resource_uri":{"href":"/api/v1/agents/uuid-1"}}`,
-			expectedResponse: &AppAgentObject{
-				Agent:       AppAgent{UUIDURL: "uuid-1"},
-				ResourceURI: AppAgentResourceURI{Href: "/api/v1/agents/uuid-1"},
+			responseStatus: http.StatusCreated,
+			responseBody: `[{"agent":{"uuid_url":"uuid-1"},"resource_uri":{"href":"/api/v1/agents/uuid-1"}},
+				{"agent":{"uuid_url":"uuid-2"},"resource_uri":{"href":"/api/v1/agents/uuid-2"}}]`,
+			expectedResponse: AssignAgentsResponse{
+				{Agent: AppAgent{UUIDURL: "uuid-1"}, ResourceURI: AppAgentResourceURI{Href: "/api/v1/agents/uuid-1"}},
+				{Agent: AppAgent{UUIDURL: "uuid-2"}, ResourceURI: AppAgentResourceURI{Href: "/api/v1/agents/uuid-2"}},
 			},
 		},
-		"200 OK with contract ID": {
+		"201 Created with contract ID": {
 			request: AssignAgentsRequest{
 				AppUUIDURL: "app-123",
 				Body:       AssignAgentsBody{Agents: []AgentUUIDURL{{UUIDURL: "uuid-1"}}},
 				ContractID: "ctr_123",
 			},
-			responseStatus: http.StatusOK,
-			responseBody:   `{"agent":{"uuid_url":"uuid-1"},"resource_uri":{"href":"/api/v1/agents/uuid-1"}}`,
-			expectedResponse: &AppAgentObject{
-				Agent:       AppAgent{UUIDURL: "uuid-1"},
-				ResourceURI: AppAgentResourceURI{Href: "/api/v1/agents/uuid-1"},
+			responseStatus: http.StatusCreated,
+			responseBody:   `[{"agent":{"uuid_url":"uuid-1"},"resource_uri":{"href":"/api/v1/agents/uuid-1"}}]`,
+			expectedResponse: AssignAgentsResponse{
+				{Agent: AppAgent{UUIDURL: "uuid-1"}, ResourceURI: AppAgentResourceURI{Href: "/api/v1/agents/uuid-1"}},
 			},
 		},
-		"200 malformed JSON": {
+		"200 OK": {
 			request: AssignAgentsRequest{
 				AppUUIDURL: "app-123",
 				Body:       AssignAgentsBody{Agents: []AgentUUIDURL{{UUIDURL: "uuid-1"}}},
 			},
 			responseStatus: http.StatusOK,
-			responseBody:   `{"agent":`,
+			responseBody:   `[{"agent":{"uuid_url":"uuid-1"},"resource_uri":{"href":"/api/v1/agents/uuid-1"}}]`,
+			expectedResponse: AssignAgentsResponse{
+				{Agent: AppAgent{UUIDURL: "uuid-1"}, ResourceURI: AppAgentResourceURI{Href: "/api/v1/agents/uuid-1"}},
+			},
+		},
+		"single object instead of a list": {
+			request: AssignAgentsRequest{
+				AppUUIDURL: "app-123",
+				Body:       AssignAgentsBody{Agents: []AgentUUIDURL{{UUIDURL: "uuid-1"}}},
+			},
+			responseStatus: http.StatusCreated,
+			responseBody:   `{"agent":{"uuid_url":"uuid-1"}}`,
+			expectedError:  ErrAssignAgents,
+		},
+		"201 malformed JSON": {
+			request: AssignAgentsRequest{
+				AppUUIDURL: "app-123",
+				Body:       AssignAgentsBody{Agents: []AgentUUIDURL{{UUIDURL: "uuid-1"}}},
+			},
+			responseStatus: http.StatusCreated,
+			responseBody:   `[{"agent":`,
 			expectedError:  ErrAssignAgents,
 		},
 		"validation failure - missing AppUUIDURL": {
@@ -1764,6 +1784,7 @@ func TestUpdateConnector(t *testing.T) {
 					Name:                  "updated-connector",
 					Description:           ptr.To("Updated description"),
 					DebugChannelPermitted: true,
+					Package:               3,
 				},
 			},
 			responseStatus: http.StatusOK,
@@ -1778,7 +1799,8 @@ func TestUpdateConnector(t *testing.T) {
 			request: UpdateConnectorRequest{
 				ConnectorUUIDURL: "test-uuid-123",
 				Body: UpdateConnectorBody{
-					Name: "updated-connector",
+					Name:    "updated-connector",
+					Package: 3,
 				},
 			},
 			responseStatus: http.StatusOK,
@@ -1797,11 +1819,22 @@ func TestUpdateConnector(t *testing.T) {
 			expectedError:   ErrUpdateConnector,
 			validationField: "Name",
 		},
+		"validation failure - missing body Package": {
+			request: UpdateConnectorRequest{
+				ConnectorUUIDURL: "test-uuid-123",
+				Body: UpdateConnectorBody{
+					Name: "updated-connector",
+				},
+			},
+			expectedError:   ErrUpdateConnector,
+			validationField: "Package",
+		},
 		"400 bad request": {
 			request: UpdateConnectorRequest{
 				ConnectorUUIDURL: "bad-uuid",
 				Body: UpdateConnectorBody{
-					Name: "updated-connector",
+					Name:    "updated-connector",
+					Package: 3,
 				},
 			},
 			responseStatus: http.StatusBadRequest,
@@ -1812,7 +1845,8 @@ func TestUpdateConnector(t *testing.T) {
 			request: UpdateConnectorRequest{
 				ConnectorUUIDURL: "error-uuid",
 				Body: UpdateConnectorBody{
-					Name: "updated-connector",
+					Name:    "updated-connector",
+					Package: 3,
 				},
 			},
 			responseStatus: http.StatusInternalServerError,

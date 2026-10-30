@@ -84,6 +84,11 @@ type (
 		// See: https://techdocs.akamai.com/eaa-api/reference/post-app-deploy
 		DeployApplication(ctx context.Context, params DeployApplicationRequest) (*DeployApplicationResponse, error)
 
+		// RevokeApplication removes the configuration of a deployed application from deployment.
+		//
+		// See: https://techdocs.akamai.com/eaa-api/reference/post-app-revoke
+		RevokeApplication(ctx context.Context, params RevokeApplicationRequest) (*RevokeApplicationResponse, error)
+
 		// DeleteApplication deletes an application.
 		//
 		// See: https://techdocs.akamai.com/eaa-api/reference/delete-app
@@ -112,7 +117,7 @@ type (
 		// AssignAgents assigns agents to an application.
 		//
 		// See: https://techdocs.akamai.com/eaa-api/reference/post-app-connectors
-		AssignAgents(ctx context.Context, params AssignAgentsRequest) (*AssignAgentsResponse, error)
+		AssignAgents(ctx context.Context, params AssignAgentsRequest) (AssignAgentsResponse, error)
 
 		// UnAssignAgents unassigns agents from an application.
 		//
@@ -181,10 +186,10 @@ type (
 		// See: https://techdocs.akamai.com/eaa-api/reference/delete-app-idp
 		BulkUnAssignAppIDP(ctx context.Context, params BulkUnAssignAppIDPRequest) error
 
-		// AssignIDPDirectory assigns a single directory to an application.
+		// AssignIDPDirectory assigns directories to an application.
 		//
 		// See: https://techdocs.akamai.com/eaa-api/reference/post-app-directory
-		AssignIDPDirectory(ctx context.Context, params AssignIDPDirectoryRequest) (*AssignIDPDirectoryResponse, error)
+		AssignIDPDirectory(ctx context.Context, params AssignIDPDirectoryRequest) (AssignIDPDirectoryResponse, error)
 
 		// AssignIDPDirectoryGroups assigns selected groups from a directory to an application.
 		//

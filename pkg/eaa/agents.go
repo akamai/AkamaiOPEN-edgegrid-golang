@@ -234,6 +234,9 @@ type (
 		// DebugChannelPermitted indicates whether the debug channel is permitted.
 		DebugChannelPermitted bool `json:"debug_channel_permitted"`
 
+		// Package is the connector package type.
+		Package int64 `json:"package"`
+
 		// UUIDURL is the UUID URL of the connector.
 		UUIDURL string `json:"uuid_url"`
 	}
@@ -328,6 +331,7 @@ func (r UpdateConnectorRequest) Validate() error {
 func (r UpdateConnectorBody) Validate() error {
 	return validation.Errors{
 		"Name":             validation.Validate(r.Name, validation.Required),
+		"Package":          validation.Validate(r.Package, validation.Required),
 		"AdvancedSettings": validation.Validate(r.AdvancedSettings),
 	}.Filter()
 }

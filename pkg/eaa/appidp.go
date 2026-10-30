@@ -27,6 +27,9 @@ type (
 
 		// Body is the request body.
 		Body AssignAppIDPBody
+
+		// ContractID is the optional Akamai contract identifier scoping the request.
+		ContractID string
 	}
 
 	// AssignAppIDPApp represents the application in an AssignAppIDP response.
@@ -97,6 +100,9 @@ type (
 
 		// Body is the request body.
 		Body BulkUnAssignAppIDPBody
+
+		// ContractID is the optional Akamai contract identifier scoping the request.
+		ContractID string
 	}
 )
 
@@ -124,7 +130,11 @@ func (e *eaa) AssignAppIDP(ctx context.Context, params AssignAppIDPRequest) (*As
 		return nil, fmt.Errorf("%w: %w: %w", ErrAssignAppIDP, ErrStructValidation, err)
 	}
 
-	req, err := request.NewPost(ctx, "/crux/v1/mgmt-pop/appidp").WithBody(params.Body).Build()
+	req, err := request.NewPost(ctx, "/crux/v1/mgmt-pop/appidp").
+		AddQueryParam("expand", "true").
+		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrAssignAppIDP, err)
 	}
@@ -154,6 +164,7 @@ func (e *eaa) BulkUnAssignAppIDP(ctx context.Context, params BulkUnAssignAppIDPR
 
 	req, err := request.NewPost(ctx, "/crux/v1/mgmt-pop/appidp").
 		AddQueryParam("method", "DELETE").
+		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
 		WithBody(params.Body).
 		Build()
 	if err != nil {
@@ -166,7 +177,7 @@ func (e *eaa) BulkUnAssignAppIDP(ctx context.Context, params BulkUnAssignAppIDPR
 	}
 	defer session.CloseResponseBody(resp)
 
-	if resp.StatusCode != http.StatusNoContent {
+	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%w: %w", ErrBulkUnAssignAppIDP, e.Error(resp))
 	}
 

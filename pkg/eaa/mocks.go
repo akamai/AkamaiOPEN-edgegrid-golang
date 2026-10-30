@@ -78,6 +78,15 @@ func (m *Mock) DeployApplication(ctx context.Context, params DeployApplicationRe
 	return args.Get(0).(*DeployApplicationResponse), args.Error(1)
 }
 
+// RevokeApplication removes the configuration of a deployed application from deployment.
+func (m *Mock) RevokeApplication(ctx context.Context, params RevokeApplicationRequest) (*RevokeApplicationResponse, error) {
+	args := m.Called(ctx, params)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*RevokeApplicationResponse), args.Error(1)
+}
+
 // DeleteApplication deletes an application.
 func (m *Mock) DeleteApplication(ctx context.Context, params DeleteApplicationRequest) error {
 	args := m.Called(ctx, params)
@@ -94,12 +103,12 @@ func (m *Mock) ListAppAgents(ctx context.Context, params ListAppAgentsRequest) (
 }
 
 // AssignAgents assigns agents to an application.
-func (m *Mock) AssignAgents(ctx context.Context, params AssignAgentsRequest) (*AssignAgentsResponse, error) {
+func (m *Mock) AssignAgents(ctx context.Context, params AssignAgentsRequest) (AssignAgentsResponse, error) {
 	args := m.Called(ctx, params)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
-	return args.Get(0).(*AssignAgentsResponse), args.Error(1)
+	return args.Get(0).(AssignAgentsResponse), args.Error(1)
 }
 
 // UnAssignAgents unassigns agents from an application.
@@ -348,13 +357,13 @@ func (m *Mock) BulkUnAssignAppIDP(ctx context.Context, params BulkUnAssignAppIDP
 	return args.Error(0)
 }
 
-// AssignIDPDirectory assigns a single directory to an application.
-func (m *Mock) AssignIDPDirectory(ctx context.Context, params AssignIDPDirectoryRequest) (*AssignIDPDirectoryResponse, error) {
+// AssignIDPDirectory assigns directories to an application.
+func (m *Mock) AssignIDPDirectory(ctx context.Context, params AssignIDPDirectoryRequest) (AssignIDPDirectoryResponse, error) {
 	args := m.Called(ctx, params)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
-	return args.Get(0).(*AssignIDPDirectoryResponse), args.Error(1)
+	return args.Get(0).(AssignIDPDirectoryResponse), args.Error(1)
 }
 
 // AssignIDPDirectoryGroups assigns selected groups from a directory to an application.

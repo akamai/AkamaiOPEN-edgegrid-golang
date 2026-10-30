@@ -162,6 +162,7 @@ func TestSentinelErrorsIs(t *testing.T) {
 		"ErrGetApplication":           ErrGetApplication,
 		"ErrAssignDirectoryFailure":   ErrAssignDirectoryFailure,
 		"ErrDeployApplication":        ErrDeployApplication,
+		"ErrRevokeApplication":        ErrRevokeApplication,
 		"ErrAssignGroupFailure":       ErrAssignGroupFailure,
 		"ErrListIDPs":                 ErrListIDPs,
 		"ErrListIDPDirectories":       ErrListIDPDirectories,

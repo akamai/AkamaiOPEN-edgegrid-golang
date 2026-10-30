@@ -79,6 +79,9 @@ var (
 	// ErrDeployApplication is returned when deploying an application fails.
 	ErrDeployApplication = errors.New("deploy application failed")
 
+	// ErrRevokeApplication is returned when revoking an application from deployment fails.
+	ErrRevokeApplication = errors.New("revoke application failed")
+
 	// ErrAssignGroupFailure is returned when assigning groups to the app fails.
 	ErrAssignGroupFailure = errors.New("assigning groups to the app failed")
 

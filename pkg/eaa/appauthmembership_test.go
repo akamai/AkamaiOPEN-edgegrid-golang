@@ -201,6 +201,7 @@ func TestListAppIDPMembership(t *testing.T) {
 				expectedPath := "/crux/v1/mgmt-pop/apps/" + tc.appUUIDURL + "/idp_membership"
 				assert.Equal(t, expectedPath, r.URL.Path)
 				assert.Equal(t, tc.contractID, r.URL.Query().Get("contractId"))
+				assert.Equal(t, "true", r.URL.Query().Get("expand"))
 				assert.Equal(t, tc.expectedLimit, r.URL.Query().Get("limit"))
 				assert.Equal(t, tc.expectedOffset, r.URL.Query().Get("offset"))
 
@@ -452,6 +453,7 @@ func TestListAppDirectoryMembership(t *testing.T) {
 				expectedPath := "/crux/v1/mgmt-pop/apps/" + tc.appUUIDURL + "/directories_membership"
 				assert.Equal(t, expectedPath, r.URL.Path)
 				assert.Equal(t, tc.contractID, r.URL.Query().Get("contractId"))
+				assert.Equal(t, "true", r.URL.Query().Get("expand"))
 				assert.Equal(t, tc.expectedLimit, r.URL.Query().Get("limit"))
 				assert.Equal(t, tc.expectedOffset, r.URL.Query().Get("offset"))
 
@@ -714,6 +716,7 @@ func TestListAppGroupMembership(t *testing.T) {
 				expectedPath := "/crux/v1/mgmt-pop/apps/" + tc.appUUIDURL + "/groups"
 				assert.Equal(t, expectedPath, r.URL.Path)
 				assert.Equal(t, tc.contractID, r.URL.Query().Get("contractId"))
+				assert.Equal(t, "true", r.URL.Query().Get("expand"))
 				assert.Equal(t, tc.expectedLimit, r.URL.Query().Get("limit"))
 				assert.Equal(t, tc.expectedOffset, r.URL.Query().Get("offset"))
 
