@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -146,9 +147,7 @@ func (a *apidefinitions) GetResourceOperation(ctx context.Context, params GetRes
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetResourceOperation, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf(operationsURI, params.APIID, params.VersionNumber)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, operationsURI, params.APIID, params.VersionNumber).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetResourceOperation, err)
 	}
@@ -176,15 +175,15 @@ func (a *apidefinitions) UpdateResourceOperation(ctx context.Context, params Upd
 		return nil, fmt.Errorf("%s: %w: %s", ErrUpdateResourceOperation, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf(operationsURI, params.APIID, params.VersionNumber)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, operationsURI, params.APIID, params.VersionNumber).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrUpdateResourceOperation, err)
 	}
 
 	var result UpdateResourceOperationResponse
-	resp, err := a.Exec(req, &result, params.Body)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrUpdateResourceOperation, err)
 	}
@@ -204,20 +203,20 @@ func (a *apidefinitions) DeleteResourceOperation(ctx context.Context, params Del
 		return nil, fmt.Errorf("%s: %w: %s", ErrDeleteResourceOperation, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf(operationsURI, params.APIID, params.VersionNumber)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
-	if err != nil {
-		return nil, fmt.Errorf("%w: Error while creating new http context: %s", ErrDeleteResourceOperation, err)
-	}
-
 	requestBody := UpdateResourceOperationResponse{
 		ResourceOperations: orderedmap.New[string, *orderedmap.OrderedMap[string, Operation]](),
 	}
 
+	req, err := request.NewPut(ctx, operationsURI, params.APIID, params.VersionNumber).
+		WithBody(requestBody).
+		Build()
+	if err != nil {
+		return nil, fmt.Errorf("%w: Error while creating new http context: %s", ErrDeleteResourceOperation, err)
+	}
+
 	var result UpdateResourceOperationResponse
 
-	resp, err := a.Exec(req, &result, requestBody)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrDeleteResourceOperation, err)
 	}

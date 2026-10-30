@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -334,30 +334,13 @@ func (a *apidefinitions) ListEndpointVersions(ctx context.Context, params ListEn
 		return nil, fmt.Errorf("%s: %w: %s", ErrListEndpointVersions, ErrStructValidation, err)
 	}
 
-	uri, err := url.Parse(fmt.Sprintf("/api-definitions/v2/endpoints/%d/versions", params.APIEndpointID))
-	if err != nil {
-		return nil, fmt.Errorf("%w: parsing URL: %s", ErrListEndpointVersions, err)
-	}
-
-	query := uri.Query()
-	if params.Page != 0 {
-		query.Add("page", strconv.FormatInt(params.Page, 10))
-	}
-	if params.PageSize != 0 {
-		query.Add("pageSize", strconv.FormatInt(params.PageSize, 10))
-	}
-	if params.SortBy != "" {
-		query.Add("sortBy", string(params.SortBy))
-	}
-	if params.SortOrder != "" {
-		query.Add("sortOrder", string(params.SortOrder))
-	}
-	if params.Show != "" {
-		query.Add("show", string(params.Show))
-	}
-	uri.RawQuery = query.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/api-definitions/v2/endpoints/%d/versions", params.APIEndpointID).
+		AddQueryParamIf("page", strconv.FormatInt(params.Page, 10), params.Page != 0).
+		AddQueryParamIf("pageSize", strconv.FormatInt(params.PageSize, 10), params.PageSize != 0).
+		AddQueryParamIf("sortBy", string(params.SortBy), params.SortBy != "").
+		AddQueryParamIf("sortOrder", string(params.SortOrder), params.SortOrder != "").
+		AddQueryParamIf("show", string(params.Show), params.Show != "").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrListEndpointVersions, err)
 	}
@@ -383,9 +366,7 @@ func (a *apidefinitions) GetEndpointVersion(ctx context.Context, params GetEndpo
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetEndpointVersion, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d/versions/%d/resources-detail", params.APIEndpointID, params.VersionNumber)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/api-definitions/v2/endpoints/%d/versions/%d/resources-detail", params.APIEndpointID, params.VersionNumber).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetEndpointVersion, err)
 	}
@@ -411,9 +392,7 @@ func (a *apidefinitions) CloneEndpointVersion(ctx context.Context, params CloneE
 		return nil, fmt.Errorf("%s: %w: %s", ErrCloneEndpointVersion, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d/versions/%d/cloneVersion", params.APIEndpointID, params.VersionNumber)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/api-definitions/v2/endpoints/%d/versions/%d/cloneVersion", params.APIEndpointID, params.VersionNumber).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrCloneEndpointVersion, err)
 	}
@@ -439,15 +418,15 @@ func (a *apidefinitions) UpdateEndpointVersion(ctx context.Context, params Updat
 		return nil, fmt.Errorf("%s: %w: %s", ErrUpdateEndpointVersion, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d/versions/%d", params.APIEndpointID, params.VersionNumber)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/api-definitions/v2/endpoints/%d/versions/%d", params.APIEndpointID, params.VersionNumber).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrUpdateEndpointVersion, err)
 	}
 
 	var result UpdateEndpointVersionResponse
-	resp, err := a.Exec(req, &result, params.Body)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrUpdateEndpointVersion, err)
 	}
@@ -467,9 +446,7 @@ func (a *apidefinitions) DeleteEndpointVersion(ctx context.Context, params Delet
 		return fmt.Errorf("%s: %w: %s", ErrDeleteEndpointVersion, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d/versions/%d", params.APIEndpointID, params.VersionNumber)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+	req, err := request.NewDelete(ctx, "/api-definitions/v2/endpoints/%d/versions/%d", params.APIEndpointID, params.VersionNumber).Build()
 	if err != nil {
 		return fmt.Errorf("%w: failed to create request: %s", ErrDeleteEndpointVersion, err)
 	}

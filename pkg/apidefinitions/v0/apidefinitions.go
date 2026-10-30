@@ -10,6 +10,7 @@ import (
 	"mime/multipart"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/ptr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
@@ -626,14 +627,15 @@ func (a *apidefinitions) RegisterAPI(ctx context.Context, params RegisterAPIRequ
 		return nil, fmt.Errorf("%s: %w: %s", ErrRegisterAPI, ErrStructValidation, err)
 	}
 
-	uri := "/api-definitions/v0/endpoints"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/api-definitions/v0/endpoints").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrRegisterAPI, err)
 	}
 
 	var result RegisterAPIResponse
-	resp, err := a.Exec(req, &result, params)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrRegisterAPI, err)
 	}
@@ -653,9 +655,7 @@ func (a *apidefinitions) GetAPIVersion(ctx context.Context, params GetAPIVersion
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetAPIVersion, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v0/endpoints/%d/versions/%d", params.ID, params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/api-definitions/v0/endpoints/%d/versions/%d", params.ID, params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetAPIVersion, err)
 	}
@@ -681,15 +681,15 @@ func (a *apidefinitions) UpdateAPIVersion(ctx context.Context, params UpdateAPIV
 		return nil, fmt.Errorf("%s: %w: %s", ErrUpdateAPIVersion, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v0/endpoints/%d/versions/%d", params.ID, params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/api-definitions/v0/endpoints/%d/versions/%d", params.ID, params.Version).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrUpdateAPIVersion, err)
 	}
 
 	var result UpdateAPIVersionResponse
-	resp, err := a.Exec(req, &result, params.Body)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrUpdateAPIVersion, err)
 	}
@@ -732,12 +732,14 @@ func (a *apidefinitions) FromOpenAPIFile(ctx context.Context, body FromOpenAPIFi
 		return nil, fmt.Errorf("%w: io failed: %s", ErrFromOpenAPIFile, err)
 	}
 
-	r, err := http.NewRequestWithContext(ctx, http.MethodPost, "/api-definitions/v0/endpoints/openapi", requestBody)
+	r, err := request.NewPost(ctx, "/api-definitions/v0/endpoints/openapi").
+		WithBody(requestBody).
+		AddHeader("Content-Type", writer.FormDataContentType()).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrFromOpenAPIFile, err)
 	}
 
-	r.Header.Add("Content-Type", writer.FormDataContentType())
 	var result = FromOpenAPIFileResponse{}
 	resp, err := a.Exec(r, &result)
 	if err != nil {
@@ -759,9 +761,7 @@ func (a *apidefinitions) ToOpenAPIFile(ctx context.Context, params ToOpenAPIFile
 		return nil, fmt.Errorf("%s: %w: %s", ErrToOpenAPIFile, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v0/endpoints/%d/versions/%d/openapi", params.ID, params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/api-definitions/v0/endpoints/%d/versions/%d/openapi", params.ID, params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrToOpenAPIFile, err)
 	}
