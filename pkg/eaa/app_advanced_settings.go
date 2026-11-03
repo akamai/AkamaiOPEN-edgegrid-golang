@@ -21,15 +21,6 @@ type (
 		G2OKey string `json:"g2o_key"`
 	}
 
-	// UpdateEdgeAuthenticationResponse represents the response from edge authentication configuration.
-	UpdateEdgeAuthenticationResponse struct {
-		// EdgeCookieKey is the edge authentication cookie key.
-		EdgeCookieKey string `json:"edge_cookie_key"`
-
-		// SLAObjectURL is the SLA object URL.
-		SLAObjectURL string `json:"sla_object_url"`
-	}
-
 	// CustomHeader represents a custom header configuration.
 	CustomHeader struct {
 		// AttributeType is the type of the custom header attribute.

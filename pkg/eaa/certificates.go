@@ -66,7 +66,7 @@ type (
 		Href string `json:"href"`
 	}
 
-	// CertificateResponse represents the response structure for certificate operations.
+	// CertificateResponse represents a certificate returned by GetCertificate and ListCertificates.
 	CertificateResponse struct {
 		// AppCount is the number of applications associated with the certificate.
 		AppCount int64 `json:"app_count"`
@@ -112,9 +112,6 @@ type (
 
 		// Name is the display name of the certificate.
 		Name string `json:"name"`
-
-		// Password is the password for the private key.
-		Password *string `json:"password"`
 
 		// Resource is the resource identifier for the certificate.
 		Resource string `json:"resource"`
@@ -303,10 +300,16 @@ type (
 	GetCertificateResponse = CertificateResponse
 
 	// CreateCertificateResponse is the response type for CreateCertificate.
-	CreateCertificateResponse = CertificateResponse
+	CreateCertificateResponse struct {
+		CertificateResponse
 
-	// UpdateCertificateResponse is the response type for UpdateCertificate.
-	UpdateCertificateResponse = CertificateResponse
+		// Password echoes the password for the private key sent in the request.
+		Password *string `json:"password"`
+	}
+
+	// UpdateCertificateResponse is the response type for UpdateCertificate, which has the same shape as the
+	// CreateCertificate response.
+	UpdateCertificateResponse = CreateCertificateResponse
 )
 
 // Validate validates CreateCertificateRequest.
@@ -416,7 +419,7 @@ func (e *eaa) CreateCertificate(ctx context.Context, params CreateCertificateReq
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrCreateCertificate, err)
 	}
 
-	var result CertificateResponse
+	var result CreateCertificateResponse
 	resp, err := e.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %w", ErrCreateCertificate, err)
@@ -573,7 +576,7 @@ func (e *eaa) UpdateCertificate(ctx context.Context, params UpdateCertificateReq
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrUpdateCertificate, err)
 	}
 
-	var result CertificateResponse
+	var result UpdateCertificateResponse
 	resp, err := e.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %w", ErrUpdateCertificate, err)

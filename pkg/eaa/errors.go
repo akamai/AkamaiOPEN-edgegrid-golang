@@ -55,9 +55,6 @@ var (
 	// ErrUpdateG2O is returned when updating G2O for an application fails.
 	ErrUpdateG2O = errors.New("update G2O failed")
 
-	// ErrUpdateEdgeAuthentication is returned when updating edge authentication for an application fails.
-	ErrUpdateEdgeAuthentication = errors.New("update edge authentication failed")
-
 	// ErrDeleteApplication is returned when deleting an application fails.
 	ErrDeleteApplication = errors.New("delete application failed")
 

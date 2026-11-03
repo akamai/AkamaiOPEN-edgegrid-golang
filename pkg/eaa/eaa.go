@@ -18,7 +18,7 @@ type (
 
 		// ListPops retrieves a list of points of presence (POPs).
 		//
-		// TODO: update techdocs
+		// See: https://techdocs.akamai.com/eaa-api/reference/get-pops
 		ListPops(ctx context.Context, params ListPopsRequest) (*ListPopsResponse, error)
 
 		//
@@ -69,11 +69,6 @@ type (
 		// See: https://techdocs.akamai.com/eaa-api/reference/post-app-g2o
 		UpdateG2O(ctx context.Context, params UpdateG2ORequest) (*UpdateG2OResponse, error)
 
-		// UpdateEdgeAuthentication enables or refreshes edge authentication state for an application.
-		//
-		// See: https://techdocs.akamai.com/eaa-api/reference/post-app-edgekey
-		UpdateEdgeAuthentication(ctx context.Context, params UpdateEdgeAuthenticationRequest) (*UpdateEdgeAuthenticationResponse, error)
-
 		// UpdateApplication updates an application from a request payload.
 		//
 		// See: https://techdocs.akamai.com/eaa-api/reference/put-app
@@ -96,7 +91,7 @@ type (
 
 		// ListAppIDPMembership retrieves IDP membership for an application.
 		//
-		// TODO: update techdocs
+		// See: https://techdocs.akamai.com/eaa-api/reference/get-app-idp-membership
 		ListAppIDPMembership(ctx context.Context, params ListAppIDPMembershipRequest) (*ListAppIDPMembershipResponse, error)
 
 		// ListAppDirectoryMembership retrieves directory membership for an application.
@@ -106,7 +101,7 @@ type (
 
 		// ListAppGroupMembership retrieves group membership for an application.
 		//
-		// TODO: update techdocs
+		// See: https://techdocs.akamai.com/eaa-api/reference/get-groups-per-app
 		ListAppGroupMembership(ctx context.Context, params ListAppGroupMembershipRequest) (*ListAppGroupMembershipResponse, error)
 
 		// ListAppAgents retrieves agents assigned to an application.
@@ -121,7 +116,7 @@ type (
 
 		// UnAssignAgents unassigns agents from an application.
 		//
-		// TODO: update techdocs
+		// See: https://techdocs.akamai.com/eaa-api/reference/post-app-connectors
 		UnAssignAgents(ctx context.Context, params UnAssignAgentsRequest) error
 
 		//
@@ -183,7 +178,7 @@ type (
 
 		// BulkUnAssignAppIDP unassigns IDPs from an application.
 		//
-		// See: https://techdocs.akamai.com/eaa-api/reference/delete-app-idp
+		// See: https://techdocs.akamai.com/eaa-api/reference/post-app-idp
 		BulkUnAssignAppIDP(ctx context.Context, params BulkUnAssignAppIDPRequest) error
 
 		// AssignIDPDirectory assigns directories to an application.
@@ -214,7 +209,7 @@ type (
 
 		// ListThinCertificates retrieves all certificates (thin list).
 		//
-		// TODO: Update techdocs
+		// See: https://techdocs.akamai.com/eaa-api/reference/get-certificates-thin
 		ListThinCertificates(ctx context.Context, params ListThinCertificatesRequest) (*ListThinCertificatesResponse, error)
 
 		// CreateCertificate creates a certificate.
@@ -234,7 +229,7 @@ type (
 
 		// DeployCertificate deploys a certificate.
 		//
-		// TODO: Update techdocs
+		// See: https://techdocs.akamai.com/eaa-api/reference/post-certificate-deploy
 		DeployCertificate(ctx context.Context, params DeployCertificateRequest) error
 
 		//
@@ -245,17 +240,17 @@ type (
 
 		// ListRegistrationTokens retrieves registration tokens for a connector pool.
 		//
-		// TODO: update techdocs
+		// See: https://techdocs.akamai.com/eaa-api/reference/get-registration-tokens
 		ListRegistrationTokens(ctx context.Context, params ListRegistrationTokensRequest) (*ListRegistrationTokensResponse, error)
 
 		// CreateRegistrationToken creates a new registration token.
 		//
-		// TODO: update techdocs
+		// See: https://techdocs.akamai.com/eaa-api/reference/post-registration-token
 		CreateRegistrationToken(ctx context.Context, params CreateRegistrationTokenRequest) (*CreateRegistrationTokenResponse, error)
 
 		// DeleteRegistrationTokenByUUID deletes a registration token by UUID.
 		//
-		// TODO: update techdocs
+		// See: https://techdocs.akamai.com/eaa-api/reference/delete-registration-token
 		DeleteRegistrationTokenByUUID(ctx context.Context, params DeleteRegistrationTokenByUUIDRequest) error
 
 		//

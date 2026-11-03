@@ -19,7 +19,7 @@ func TestCreateApplication(t *testing.T) {
 		request          CreateApplicationRequest
 		responseStatus   int
 		responseBody     string
-		expectedResponse *ApplicationResponse
+		expectedResponse *CreateApplicationResponse
 		expectedError    error
 		// expectedRequestBody, when set, is compared with the raw request body.
 		expectedRequestBody string
@@ -46,7 +46,7 @@ func TestCreateApplication(t *testing.T) {
 			}`,
 			responseStatus:   http.StatusOK,
 			responseBody:     `{"uuid_url":"minimal-app-uuid","name":"minimal-app"}`,
-			expectedResponse: &ApplicationResponse{UUIDURL: "minimal-app-uuid", Name: "minimal-app"},
+			expectedResponse: &CreateApplicationResponse{UUIDURL: "minimal-app-uuid", Name: "minimal-app"},
 		},
 		"200 OK": {
 			request: CreateApplicationRequest{
@@ -63,7 +63,7 @@ func TestCreateApplication(t *testing.T) {
 				"name": "full-app",
 				"app_status": 1
 			}`,
-			expectedResponse: &ApplicationResponse{
+			expectedResponse: &CreateApplicationResponse{
 				UUIDURL:   "full-app-uuid-456",
 				Name:      "full-app",
 				AppStatus: 1,
@@ -231,7 +231,7 @@ func TestCreateApplication(t *testing.T) {
 				"app_profile_id": "profile-id-1",
 				"cert": "cert-uuid-1"
 			}`,
-			expectedResponse: &ApplicationResponse{
+			expectedResponse: &CreateApplicationResponse{
 				UUIDURL:                "all-fields-uuid",
 				Name:                   "all-fields-app",
 				Description:            ptr.To("App with all fields"),
@@ -389,7 +389,7 @@ func TestGetApplication(t *testing.T) {
 		request          GetApplicationRequest
 		responseStatus   int
 		responseBody     string
-		expectedResponse *ApplicationResponse
+		expectedResponse *GetApplicationResponse
 		expectedError    error
 		expectedQuery    string
 		withError        func(*testing.T, error)
@@ -404,7 +404,7 @@ func TestGetApplication(t *testing.T) {
 				"name":"full-app",
 				"app_status":1
 			}`,
-			expectedResponse: &ApplicationResponse{
+			expectedResponse: &GetApplicationResponse{
 				UUIDURL:   "full-app-uuid-456",
 				Name:      "full-app",
 				AppStatus: 1,
@@ -465,7 +465,7 @@ func TestGetApplication(t *testing.T) {
 				"app_profile_id": "profile-id-1",
 				"cert": "cert-uuid-1"
 			}`,
-			expectedResponse: &ApplicationResponse{
+			expectedResponse: &GetApplicationResponse{
 				UUIDURL:                "all-fields-app-uuid",
 				Name:                   "all-fields-app",
 				Description:            ptr.To("Full app description"),
@@ -537,7 +537,7 @@ func TestGetApplication(t *testing.T) {
 				"name":"contract-app",
 				"app_status":2
 			}`,
-			expectedResponse: &ApplicationResponse{
+			expectedResponse: &GetApplicationResponse{
 				UUIDURL:   "contract-app-uuid-789",
 				Name:      "contract-app",
 				AppStatus: 2,
@@ -548,19 +548,19 @@ func TestGetApplication(t *testing.T) {
 			request:          GetApplicationRequest{AppUUIDURL: "oidc-app-uuid"},
 			responseStatus:   http.StatusOK,
 			responseBody:     `{"uuid_url":"oidc-app-uuid","oidcclients":null}`,
-			expectedResponse: &ApplicationResponse{UUIDURL: "oidc-app-uuid"},
+			expectedResponse: &GetApplicationResponse{UUIDURL: "oidc-app-uuid"},
 		},
 		"200 OK oidcclients empty": {
 			request:          GetApplicationRequest{AppUUIDURL: "oidc-app-uuid"},
 			responseStatus:   http.StatusOK,
 			responseBody:     `{"uuid_url":"oidc-app-uuid","oidcclients":[]}`,
-			expectedResponse: &ApplicationResponse{UUIDURL: "oidc-app-uuid", OIDCClients: []AppOIDCClient{}},
+			expectedResponse: &GetApplicationResponse{UUIDURL: "oidc-app-uuid", OIDCClients: []AppOIDCClient{}},
 		},
 		"200 OK legacy oidc_clients key is ignored": {
 			request:          GetApplicationRequest{AppUUIDURL: "oidc-app-uuid"},
 			responseStatus:   http.StatusOK,
 			responseBody:     `{"uuid_url":"oidc-app-uuid","oidc_clients":[{"client_name":"x"}]}`,
-			expectedResponse: &ApplicationResponse{UUIDURL: "oidc-app-uuid"},
+			expectedResponse: &GetApplicationResponse{UUIDURL: "oidc-app-uuid"},
 		},
 		"200 malformed JSON": {
 			request: GetApplicationRequest{
@@ -930,97 +930,6 @@ func TestApplicationUpdateG2O(t *testing.T) {
 			defer server.Close()
 
 			result, err := client.UpdateG2O(context.Background(), test.request)
-
-			if test.validationField != "" {
-				requireValidationError(t, err, test.expectedError, test.validationField)
-				assert.Nil(t, result)
-				assert.False(t, requestMade)
-				return
-			}
-
-			if test.expectedError != nil {
-				requireRootError(t, err, test.expectedError)
-				if test.withError != nil {
-					test.withError(t, err)
-				}
-				assert.Nil(t, result)
-				return
-			}
-
-			require.NoError(t, err)
-			assert.Equal(t, test.expectedResponse, result)
-		})
-	}
-}
-
-func TestApplicationUpdateEdgeAuthentication(t *testing.T) {
-	t.Parallel()
-	tests := map[string]struct {
-		request          UpdateEdgeAuthenticationRequest
-		responseStatus   int
-		responseBody     string
-		expectedResponse *UpdateEdgeAuthenticationResponse
-		expectedError    error
-		validationField  string
-		withError        func(*testing.T, error)
-	}{
-		"200 OK": {
-			request:        UpdateEdgeAuthenticationRequest{AppUUIDURL: "test-app-uuid-123"},
-			responseStatus: http.StatusOK,
-			responseBody:   `{"edge_cookie_key":"test-cookie-key","sla_object_url":"test-sla-url"}`,
-			expectedResponse: &UpdateEdgeAuthenticationResponse{
-				EdgeCookieKey: "test-cookie-key",
-				SLAObjectURL:  "test-sla-url",
-			},
-		},
-		"200 malformed JSON": {
-			request:        UpdateEdgeAuthenticationRequest{AppUUIDURL: "test-app-uuid-123"},
-			responseStatus: http.StatusOK,
-			responseBody:   `{"edge_cookie_key":`,
-			expectedError:  ErrUpdateEdgeAuthentication,
-		},
-		"validation failure - missing AppUUIDURL": {
-			request:         UpdateEdgeAuthenticationRequest{},
-			expectedError:   ErrUpdateEdgeAuthentication,
-			validationField: "AppUUIDURL",
-		},
-		"400 bad request": {
-			request:        UpdateEdgeAuthenticationRequest{AppUUIDURL: "invalid-app-uuid"},
-			responseStatus: http.StatusBadRequest,
-			responseBody:   `{"type":"validation_error","title":"Bad Request","detail":"invalid edge auth update"}`,
-			expectedError:  ErrUpdateEdgeAuthentication,
-		},
-		"404 not found": {
-			request:        UpdateEdgeAuthenticationRequest{AppUUIDURL: "not-found-uuid"},
-			responseStatus: http.StatusNotFound,
-			responseBody:   `{"type":"not.found","title":"Not Found","detail":"application not found"}`,
-			expectedError:  ErrUpdateEdgeAuthentication,
-			withError: func(t *testing.T, err error) {
-				assert.ErrorIs(t, err, ErrNotFound)
-			},
-		},
-		"500 internal server error": {
-			request:        UpdateEdgeAuthenticationRequest{AppUUIDURL: "server-error-uuid"},
-			responseStatus: http.StatusInternalServerError,
-			responseBody:   `{"type":"error","title":"Internal Server Error","detail":"backend failure"}`,
-			expectedError:  ErrUpdateEdgeAuthentication,
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			requestMade := false
-			client, server := mockAPIClient(t, func(w http.ResponseWriter, r *http.Request) {
-				requestMade = true
-				assert.Equal(t, http.MethodPost, r.Method)
-				assert.Equal(t, "/crux/v1/mgmt-pop/apps/"+test.request.AppUUIDURL+"/edgekey", r.URL.Path)
-				w.WriteHeader(test.responseStatus)
-				mustWriteString(t, w, test.responseBody)
-			})
-			defer server.Close()
-
-			result, err := client.UpdateEdgeAuthentication(context.Background(), test.request)
 
 			if test.validationField != "" {
 				requireValidationError(t, err, test.expectedError, test.validationField)

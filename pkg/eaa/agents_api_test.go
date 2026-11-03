@@ -717,7 +717,7 @@ func TestGetConnector(t *testing.T) {
 		handler      http.HandlerFunc
 		wantErr      bool
 		withError    func(*testing.T, error)
-		validateConn func(*testing.T, *Connector)
+		validateConn func(*testing.T, *GetConnectorResponse)
 	}{
 		"successful get connector": {
 			uuidURL: "test-connector-uuid",
@@ -740,7 +740,7 @@ func TestGetConnector(t *testing.T) {
 				mustEncodeJSON(t, w, connector)
 			},
 			wantErr: false,
-			validateConn: func(t *testing.T, c *Connector) {
+			validateConn: func(t *testing.T, c *GetConnectorResponse) {
 				assert.Equal(t, "test-connector-uuid", c.UUIDURL)
 				assert.Equal(t, "Test Connector", c.Name)
 				assert.NotNil(t, c.Description)
@@ -798,7 +798,7 @@ func TestGetConnector(t *testing.T) {
 				mustEncodeJSON(t, w, connector)
 			},
 			wantErr: false,
-			validateConn: func(t *testing.T, c *Connector) {
+			validateConn: func(t *testing.T, c *GetConnectorResponse) {
 				assert.Equal(t, "all-fields-uuid", c.UUIDURL)
 				assert.Equal(t, "Full Connector", c.Name)
 				assert.Equal(t, ptr.To("act-code-123"), c.ActivationCode)
@@ -978,7 +978,7 @@ func TestGetConnector(t *testing.T) {
 				mustEncodeJSON(t, w, connector)
 			},
 			wantErr: false,
-			validateConn: func(t *testing.T, c *Connector) {
+			validateConn: func(t *testing.T, c *GetConnectorResponse) {
 				assert.Nil(t, c.Description)
 			},
 		},
@@ -1771,7 +1771,7 @@ func TestUpdateConnector(t *testing.T) {
 		request          UpdateConnectorRequest
 		responseStatus   int
 		responseBody     string
-		expectedResponse *Connector
+		expectedResponse *UpdateConnectorResponse
 		expectedError    error
 		validationField  string
 	}{
@@ -1789,7 +1789,7 @@ func TestUpdateConnector(t *testing.T) {
 			},
 			responseStatus: http.StatusOK,
 			responseBody:   `{"uuid_url":"test-uuid-123","name":"updated-connector","debug_channel_permitted":true}`,
-			expectedResponse: &Connector{
+			expectedResponse: &UpdateConnectorResponse{
 				UUIDURL:               "test-uuid-123",
 				Name:                  "updated-connector",
 				DebugChannelPermitted: true,
@@ -1902,7 +1902,7 @@ func TestCreateConnector(t *testing.T) {
 		request          CreateConnectorRequest
 		responseStatus   int
 		responseBody     string
-		expectedResponse *Connector
+		expectedResponse *CreateConnectorResponse
 		expectedError    error
 		validationField  string
 	}{
@@ -1918,7 +1918,7 @@ func TestCreateConnector(t *testing.T) {
 			},
 			responseStatus: http.StatusOK,
 			responseBody:   `{"uuid_url":"new-uuid-123","name":"new-connector","package":1,"debug_channel_permitted":true}`,
-			expectedResponse: &Connector{
+			expectedResponse: &CreateConnectorResponse{
 				UUIDURL:               "new-uuid-123",
 				Name:                  "new-connector",
 				Package:               1,
@@ -1941,7 +1941,7 @@ func TestCreateConnector(t *testing.T) {
 			},
 			responseStatus: http.StatusOK,
 			responseBody:   `{"uuid_url":"full-uuid-456","name":"full-connector","package":2,"debug_channel_permitted":true,"status":1,"auth_service":true,"data_service":true,"advanced_settings":{"network_info":["10.0.0.0/8"]}}`,
-			expectedResponse: &Connector{
+			expectedResponse: &CreateConnectorResponse{
 				UUIDURL:               "full-uuid-456",
 				Name:                  "full-connector",
 				Package:               2,

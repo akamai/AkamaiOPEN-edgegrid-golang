@@ -344,7 +344,7 @@ func TestCreateRegistrationToken(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.True(t, requestMade)
-		assert.Equal(t, &RegistrationToken{
+		assert.Equal(t, &CreateRegistrationTokenResponse{
 			UUIDURL:       "token-123",
 			Name:          "bootstrap-token",
 			ConnectorPool: "pool-123",

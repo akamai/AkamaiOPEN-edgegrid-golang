@@ -324,15 +324,6 @@ func (m *Mock) UpdateG2O(ctx context.Context, params UpdateG2ORequest) (*UpdateG
 	return args.Get(0).(*UpdateG2OResponse), args.Error(1)
 }
 
-// UpdateEdgeAuthentication enables or refreshes edge authentication state for an application.
-func (m *Mock) UpdateEdgeAuthentication(ctx context.Context, params UpdateEdgeAuthenticationRequest) (*UpdateEdgeAuthenticationResponse, error) {
-	args := m.Called(ctx, params)
-	if args.Get(0) == nil {
-		return nil, args.Error(1)
-	}
-	return args.Get(0).(*UpdateEdgeAuthenticationResponse), args.Error(1)
-}
-
 // UpdateApplication updates an application.
 func (m *Mock) UpdateApplication(ctx context.Context, params UpdateApplicationRequest) (*UpdateApplicationResponse, error) {
 	args := m.Called(ctx, params)

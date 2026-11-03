@@ -554,7 +554,7 @@ func TestGetCertificate(t *testing.T) {
 		request         GetCertificateRequest
 		responseCode    int
 		responseBody    string
-		expected        *CertificateResponse
+		expected        *GetCertificateResponse
 		expectedError   error
 		validationField string
 	}{
@@ -577,7 +577,6 @@ func TestGetCertificate(t *testing.T) {
 				"issuer": "C=US/ST=CA/O=Example/CN=portal.example.com",
 				"modified_at": "2024-01-01T00:00:00Z",
 				"name": "portal.example.com",
-				"password": "secret",
 				"resource": "certificates",
 				"resource_uri": {
 					"href": "/api/v1/certificates/cert-123"
@@ -587,7 +586,7 @@ func TestGetCertificate(t *testing.T) {
 				"uploaded": "2024-01-02T00:00:00Z",
 				"uuid_url": "cert-123"
 			}`,
-			expected: &CertificateResponse{
+			expected: &GetCertificateResponse{
 				AppCount:    2,
 				Cert:        "-----BEGIN CERTIFICATE-----\nMIID...\n-----END CERTIFICATE-----",
 				CertFile:    ptr.To("certificate.pfx"),
@@ -603,7 +602,6 @@ func TestGetCertificate(t *testing.T) {
 				Issuer:      "C=US/ST=CA/O=Example/CN=portal.example.com",
 				ModifiedAt:  mustParseTime(t, "2024-01-01T00:00:00Z"),
 				Name:        "portal.example.com",
-				Password:    ptr.To("secret"),
 				Resource:    "certificates",
 				ResourceURI: CertificateResourceURI{Href: "/api/v1/certificates/cert-123"},
 				Status:      1,
@@ -637,7 +635,7 @@ func TestGetCertificate(t *testing.T) {
 				"subject": "CN=self-signed.example.com",
 				"uuid_url": "cert-uuid-ssc"
 			}`,
-			expected: &CertificateResponse{
+			expected: &GetCertificateResponse{
 				AppCount:    1,
 				Cert:        "-----BEGIN CERTIFICATE-----\nMIID...\n-----END CERTIFICATE-----",
 				CertType:    CertTypeAppSSCInt,
@@ -694,7 +692,7 @@ func TestGetCertificate(t *testing.T) {
 				"saml_cert_idps": [],
 				"saml_custom_sign_cert_idps": []
 			}`,
-			expected: &CertificateResponse{
+			expected: &GetCertificateResponse{
 				AppCount:               1,
 				Cert:                   "-----BEGIN CERTIFICATE-----\nEXPD...\n-----END CERTIFICATE-----",
 				CertType:               1,
@@ -740,7 +738,6 @@ func TestGetCertificate(t *testing.T) {
 				"issuer": "C=US/ST=CA/O=Example/CN=portal.example.com",
 				"modified_at": "2024-03-01T00:00:00Z",
 				"name": "portal.example.com",
-				"password": "akamai",
 				"resource": "certificates",
 				"resource_uri": {
 					"href": "/api/v1/certificates/cert-all-fields"
@@ -750,7 +747,7 @@ func TestGetCertificate(t *testing.T) {
 				"uploaded": "2024-01-02T00:00:00Z",
 				"uuid_url": "cert-all-fields"
 			}`,
-			expected: &CertificateResponse{
+			expected: &GetCertificateResponse{
 				AppCount:    3,
 				Cert:        "-----BEGIN CERTIFICATE-----\nMIID...\n-----END CERTIFICATE-----",
 				CertType:    1,
@@ -766,7 +763,6 @@ func TestGetCertificate(t *testing.T) {
 				Issuer:      "C=US/ST=CA/O=Example/CN=portal.example.com",
 				ModifiedAt:  mustParseTime(t, "2024-03-01T00:00:00Z"),
 				Name:        "portal.example.com",
-				Password:    ptr.To("akamai"),
 				Resource:    "certificates",
 				ResourceURI: CertificateResourceURI{Href: "/api/v1/certificates/cert-all-fields"},
 				Status:      1,
@@ -876,7 +872,7 @@ func TestCreateCertificate(t *testing.T) {
 		mockStatusCode  int
 		expectError     bool
 		withError       func(*testing.T, error)
-		expectedResult  *CertificateResponse
+		expectedResult  *CreateCertificateResponse
 		expectedError   error
 		validationField string
 	}{
@@ -899,15 +895,17 @@ func TestCreateCertificate(t *testing.T) {
 			}`,
 			mockStatusCode: http.StatusOK,
 			expectError:    false,
-			expectedResult: &CertificateResponse{
-				Name:      "test.example.com",
-				UUIDURL:   "cert-uuid-new",
-				CertType:  CertTypeAppSSCInt,
-				CN:        "test.example.com",
-				HostName:  ptr.To("test.example.com"),
-				CreatedAt: mustParseTime(t, "2024-11-04T00:00:00Z"),
-				DaysLeft:  365,
-				Status:    1,
+			expectedResult: &CreateCertificateResponse{
+				CertificateResponse: CertificateResponse{
+					Name:      "test.example.com",
+					UUIDURL:   "cert-uuid-new",
+					CertType:  CertTypeAppSSCInt,
+					CN:        "test.example.com",
+					HostName:  ptr.To("test.example.com"),
+					CreatedAt: mustParseTime(t, "2024-11-04T00:00:00Z"),
+					DaysLeft:  365,
+					Status:    1,
+				},
 			},
 		},
 		"successful uploaded certificate creation": {
@@ -928,19 +926,23 @@ func TestCreateCertificate(t *testing.T) {
 				"host_name": "uploaded.example.com",
 				"created_at": "2024-11-04T00:00:00Z",
 				"days_left": 365,
-				"status": 1
+				"status": 1,
+				"password": "secret"
 			}`,
 			mockStatusCode: http.StatusOK,
 			expectError:    false,
-			expectedResult: &CertificateResponse{
-				Name:      "uploaded.example.com",
-				UUIDURL:   "cert-uuid-uploaded",
-				CertType:  CertTypeAppInt,
-				CN:        "uploaded.example.com",
-				HostName:  ptr.To("uploaded.example.com"),
-				CreatedAt: mustParseTime(t, "2024-11-04T00:00:00Z"),
-				DaysLeft:  365,
-				Status:    1,
+			expectedResult: &CreateCertificateResponse{
+				CertificateResponse: CertificateResponse{
+					Name:      "uploaded.example.com",
+					UUIDURL:   "cert-uuid-uploaded",
+					CertType:  CertTypeAppInt,
+					CN:        "uploaded.example.com",
+					HostName:  ptr.To("uploaded.example.com"),
+					CreatedAt: mustParseTime(t, "2024-11-04T00:00:00Z"),
+					DaysLeft:  365,
+					Status:    1,
+				},
+				Password: ptr.To("secret"),
 			},
 		},
 		"validation failure - missing CertType": {
@@ -1113,11 +1115,13 @@ func TestCreateCertificate(t *testing.T) {
 			}`,
 			mockStatusCode: http.StatusOK,
 			expectError:    false,
-			expectedResult: &CertificateResponse{
-				UUIDURL:  "cert-ssc-123",
-				HostName: ptr.To("portal.example.com"),
-				Name:     "portal.example.com",
-				CertType: 5,
+			expectedResult: &CreateCertificateResponse{
+				CertificateResponse: CertificateResponse{
+					UUIDURL:  "cert-ssc-123",
+					HostName: ptr.To("portal.example.com"),
+					Name:     "portal.example.com",
+					CertType: 5,
+				},
 			},
 		},
 		"malformed JSON response": {
@@ -1303,7 +1307,7 @@ func TestUpdateCertificate(t *testing.T) {
 		request         UpdateCertificateRequest
 		responseCode    int
 		responseBody    string
-		expected        *CertificateResponse
+		expected        *UpdateCertificateResponse
 		expectedError   error
 		validationField string
 	}{
@@ -1330,15 +1334,17 @@ func TestUpdateCertificate(t *testing.T) {
 				"expired_at": "2025-01-01T00:00:00Z",
 				"status": 1
 			}`,
-			expected: &CertificateResponse{
-				UUIDURL:   "cert-123",
-				Name:      "updated.example.com",
-				HostName:  ptr.To("updated.example.com"),
-				CertType:  CertTypeAppInt,
-				CN:        "updated.example.com",
-				CreatedAt: mustParseTime(t, "2024-01-01T00:00:00Z"),
-				ExpiredAt: mustParseTime(t, "2025-01-01T00:00:00Z"),
-				Status:    1,
+			expected: &UpdateCertificateResponse{
+				CertificateResponse: CertificateResponse{
+					UUIDURL:   "cert-123",
+					Name:      "updated.example.com",
+					HostName:  ptr.To("updated.example.com"),
+					CertType:  CertTypeAppInt,
+					CN:        "updated.example.com",
+					CreatedAt: mustParseTime(t, "2024-01-01T00:00:00Z"),
+					ExpiredAt: mustParseTime(t, "2025-01-01T00:00:00Z"),
+					Status:    1,
+				},
 			},
 		},
 		"200 success - CA certificate sends empty private_key": {
@@ -1362,14 +1368,16 @@ func TestUpdateCertificate(t *testing.T) {
 				"expired_at": "2025-01-01T00:00:00Z",
 				"status": 1
 			}`,
-			expected: &CertificateResponse{
-				UUIDURL:   "cert-456",
-				Name:      "updated-ca",
-				CertType:  CertTypeCAInt,
-				CN:        "Example CA",
-				CreatedAt: mustParseTime(t, "2024-01-01T00:00:00Z"),
-				ExpiredAt: mustParseTime(t, "2025-01-01T00:00:00Z"),
-				Status:    1,
+			expected: &UpdateCertificateResponse{
+				CertificateResponse: CertificateResponse{
+					UUIDURL:   "cert-456",
+					Name:      "updated-ca",
+					CertType:  CertTypeCAInt,
+					CN:        "Example CA",
+					CreatedAt: mustParseTime(t, "2024-01-01T00:00:00Z"),
+					ExpiredAt: mustParseTime(t, "2025-01-01T00:00:00Z"),
+					Status:    1,
+				},
 			},
 		},
 		"validation failure - empty UUID": {

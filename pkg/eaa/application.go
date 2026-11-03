@@ -113,12 +113,6 @@ type (
 		AppUUIDURL string
 	}
 
-	// UpdateEdgeAuthenticationRequest contains request parameters for UpdateEdgeAuthentication.
-	UpdateEdgeAuthenticationRequest struct {
-		// AppUUIDURL is the UUID URL of the application.
-		AppUUIDURL string
-	}
-
 	// UpdateApplicationRequest contains request parameters for UpdateApplication.
 	UpdateApplicationRequest struct {
 		// UUIDURL is the URL-safe UUID of the application to update.
@@ -560,13 +554,6 @@ func (r UpdateG2ORequest) Validate() error {
 	})
 }
 
-// Validate validates UpdateEdgeAuthenticationRequest.
-func (r UpdateEdgeAuthenticationRequest) Validate() error {
-	return edgegriderr.ParseValidationErrors(validation.Errors{
-		"AppUUIDURL": validation.Validate(r.AppUUIDURL, validation.Required),
-	})
-}
-
 // Validate validates CreateApplicationRequest.
 func (r CreateApplicationRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
@@ -642,32 +629,6 @@ func (e *eaa) UpdateG2O(ctx context.Context, params UpdateG2ORequest) (*UpdateG2
 		return nil, fmt.Errorf("%w: %w", ErrUpdateG2O, e.Error(resp))
 	}
 	return &g2oResp, nil
-}
-
-// UpdateEdgeAuthentication enables or refreshes edge authentication state for an application.
-func (e *eaa) UpdateEdgeAuthentication(ctx context.Context, params UpdateEdgeAuthenticationRequest) (*UpdateEdgeAuthenticationResponse, error) {
-	logger := e.Log(ctx)
-	logger.Debug("UpdateEdgeAuthentication")
-
-	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%w: %w: %w", ErrUpdateEdgeAuthentication, ErrStructValidation, err)
-	}
-
-	var edgeAuthResp UpdateEdgeAuthenticationResponse
-	req, err := request.NewPost(ctx, "/crux/v1/mgmt-pop/apps/%s/edgekey", params.AppUUIDURL).WithBody(struct{}{}).Build()
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %w", ErrUpdateEdgeAuthentication, err)
-	}
-
-	resp, err := e.Exec(req, &edgeAuthResp)
-	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %w", ErrUpdateEdgeAuthentication, err)
-	}
-	defer session.CloseResponseBody(resp)
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: %w", ErrUpdateEdgeAuthentication, e.Error(resp))
-	}
-	return &edgeAuthResp, nil
 }
 
 // DeployApplication deploys an application.
