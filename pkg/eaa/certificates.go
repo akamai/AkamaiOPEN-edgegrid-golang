@@ -22,7 +22,27 @@ const (
 	CertTypeCAInt
 )
 
+// Certificate deployment status integer constants, as reported per POP in CertificateDeployStatus.
+const (
+	CertDeployStatusInProgressInt int64 = 1 + iota
+	CertDeployStatusCompletedInt
+	CertDeployStatusFailedInt
+)
+
 type (
+	// CertificateDeployStatus represents the deployment status of a certificate on a single POP.
+	CertificateDeployStatus struct {
+		// LogicalPopID is the unique URL identifier of the logical POP. It can be empty if the logical POP was removed.
+		LogicalPopID string `json:"logical_pop_id"`
+
+		// PopName is the region of the POP. It can be empty if the logical POP was removed.
+		PopName string `json:"pop_name"`
+
+		// Status is the deployment status on the POP: CertDeployStatusInProgressInt, CertDeployStatusCompletedInt,
+		// or CertDeployStatusFailedInt.
+		Status int64 `json:"status"`
+	}
+
 	// AssociatedCertificateObject represents an application or IDP associated with a certificate.
 	AssociatedCertificateObject struct {
 		// Name is the display name of the associated object.
@@ -58,6 +78,12 @@ type (
 		// Associated indicates whether the certificate is associated with any application or IDP.
 		// This field is only returned when the DecoupleCertAppFeatureKey feature flag is enabled.
 		Associated *bool `json:"associated"`
+
+		// DeployStatus is the deployment status of the certificate on each POP that serves it. Deployment is
+		// asynchronous, so the list reflects the most recent deployment attempt only. It is empty when the
+		// certificate has never been deployed or the deployment has not started yet, and nil when the API
+		// omits the field.
+		DeployStatus []CertificateDeployStatus `json:"deploy_status"`
 	}
 
 	// CertificateResourceURI represents the resource URI in a certificate response.

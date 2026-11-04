@@ -157,7 +157,7 @@ func TestListCertificates(t *testing.T) {
 				},
 			},
 		},
-		"200 success with pagination": {
+		"200 success with pagination and no deploy_status field": {
 			request:      ListCertificatesRequest{ContractID: "ctr_123", Limit: 10, Offset: 20},
 			responseCode: http.StatusOK,
 			responseBody: `{
@@ -311,7 +311,7 @@ func TestListThinCertificates(t *testing.T) {
 		expectedError   error
 		validationField string
 	}{
-		"200 success with associated field": {
+		"200 success with associated and deploy_status fields": {
 			request:      ListThinCertificatesRequest{ContractID: "ctr_123", Limit: 10},
 			responseCode: http.StatusOK,
 			responseBody: `{
@@ -323,7 +323,12 @@ func TestListThinCertificates(t *testing.T) {
 						"cert_type": 1,
 						"created_at": "2024-01-01T00:00:00Z",
 						"expired_at": "2025-01-01T00:00:00Z",
-						"associated": true
+						"associated": true,
+						"deploy_status": [
+							{"logical_pop_id": "lpop-1", "pop_name": "us-east", "status": 2},
+							{"logical_pop_id": "lpop-2", "pop_name": "eu-west", "status": 1},
+							{"logical_pop_id": null, "pop_name": null, "status": 3}
+						]
 					},
 					{
 						"name": "idp.example.com",
@@ -331,19 +336,25 @@ func TestListThinCertificates(t *testing.T) {
 						"cert_type": 5,
 						"created_at": "2024-06-01T00:00:00Z",
 						"expired_at": "2024-12-01T00:00:00Z",
-						"associated": false
+						"associated": false,
+						"deploy_status": []
 					}
 				]
 			}`,
 			expected: &ListThinCertificatesResponse{
 				Meta: PaginationMeta{TotalCount: 2, Limit: 10, Offset: 0},
 				Objects: []ThinCertificateResponse{
-					{Name: "portal.example.com", UUIDURL: "cert-1", CertType: 1, CreatedAt: mustParseTime(t, "2024-01-01T00:00:00Z"), ExpiredAt: mustParseTime(t, "2025-01-01T00:00:00Z"), Associated: ptr.To(true)},
-					{Name: "idp.example.com", UUIDURL: "cert-2", CertType: 5, CreatedAt: mustParseTime(t, "2024-06-01T00:00:00Z"), ExpiredAt: mustParseTime(t, "2024-12-01T00:00:00Z"), Associated: ptr.To(false)},
+					{Name: "portal.example.com", UUIDURL: "cert-1", CertType: 1, CreatedAt: mustParseTime(t, "2024-01-01T00:00:00Z"), ExpiredAt: mustParseTime(t, "2025-01-01T00:00:00Z"), Associated: ptr.To(true),
+						DeployStatus: []CertificateDeployStatus{
+							{LogicalPopID: "lpop-1", PopName: "us-east", Status: CertDeployStatusCompletedInt},
+							{LogicalPopID: "lpop-2", PopName: "eu-west", Status: CertDeployStatusInProgressInt},
+							{Status: CertDeployStatusFailedInt},
+						}},
+					{Name: "idp.example.com", UUIDURL: "cert-2", CertType: 5, CreatedAt: mustParseTime(t, "2024-06-01T00:00:00Z"), ExpiredAt: mustParseTime(t, "2024-12-01T00:00:00Z"), Associated: ptr.To(false), DeployStatus: []CertificateDeployStatus{}},
 				},
 			},
 		},
-		"200 success with pagination": {
+		"200 success with pagination and no deploy_status field": {
 			request:      ListThinCertificatesRequest{ContractID: "ctr_123", Limit: 10, Offset: 20},
 			responseCode: http.StatusOK,
 			responseBody: `{
