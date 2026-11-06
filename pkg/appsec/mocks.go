@@ -1094,6 +1094,67 @@ func (m *Mock) GetCustomRuleAction(ctx context.Context, req GetCustomRuleActionR
 	return args.Get(0).(*GetCustomRuleActionResponse), args.Error(1)
 }
 
+func (m *Mock) ListBehavioralDDoSProfiles(ctx context.Context, req ListBehavioralDDoSProfilesRequest) (*ListBehavioralDDoSProfilesResponse, error) {
+	args := m.Called(ctx, req)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*ListBehavioralDDoSProfilesResponse), args.Error(1)
+}
+
+func (m *Mock) GetBehavioralDDoSProfile(ctx context.Context, req GetBehavioralDDoSProfileRequest) (*BehavioralDDoSProfileDetails, error) {
+	args := m.Called(ctx, req)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*BehavioralDDoSProfileDetails), args.Error(1)
+}
+
+func (m *Mock) CreateBehavioralDDoSProfile(ctx context.Context, req CreateBehavioralDDoSProfileRequest) (*BehavioralDDoSProfileDetails, error) {
+	args := m.Called(ctx, req)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*BehavioralDDoSProfileDetails), args.Error(1)
+}
+
+func (m *Mock) UpdateBehavioralDDoSProfile(ctx context.Context, req UpdateBehavioralDDoSProfileRequest) (*BehavioralDDoSProfileDetails, error) {
+	args := m.Called(ctx, req)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*BehavioralDDoSProfileDetails), args.Error(1)
+}
+
+func (m *Mock) DeleteBehavioralDDoSProfile(ctx context.Context, req DeleteBehavioralDDoSProfileRequest) error {
+	args := m.Called(ctx, req)
+	return args.Error(0)
+}
+
+func (m *Mock) ListBehavioralDDoSActions(ctx context.Context, req ListBehavioralDDoSActionsRequest) (*ListBehavioralDDoSActionsResponse, error) {
+	args := m.Called(ctx, req)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*ListBehavioralDDoSActionsResponse), args.Error(1)
+}
+
+func (m *Mock) GetBehavioralDDoSAction(ctx context.Context, req GetBehavioralDDoSActionRequest) (*BehavioralDDoSActionDetails, error) {
+	args := m.Called(ctx, req)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*BehavioralDDoSActionDetails), args.Error(1)
+}
+
+func (m *Mock) UpdateBehavioralDDoSAction(ctx context.Context, req UpdateBehavioralDDoSActionRequest) (*BehavioralDDoSActionDetails, error) {
+	args := m.Called(ctx, req)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*BehavioralDDoSActionDetails), args.Error(1)
+}
+
 func (m *Mock) GetCustomRule(ctx context.Context, req GetCustomRuleRequest) (*GetCustomRuleResponse, error) {
 	args := m.Called(ctx, req)
 	if args.Get(0) == nil {

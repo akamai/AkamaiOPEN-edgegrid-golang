@@ -1,0 +1,12 @@
+{
+  "behavioralDdosActions": [
+    {
+      "action": "none",
+      "profileId": 9972
+    },
+    {
+      "action": "alert",
+      "profileId": 9973
+    }
+  ]
+}

@@ -30,6 +30,33 @@
 
 
 
+* Appsec
+  * Added Behavioral DDoS (BDE) Profiles API:
+    * `ListBehavioralDDoSProfiles`
+    * `GetBehavioralDDoSProfile`
+    * `CreateBehavioralDDoSProfile`
+    * `UpdateBehavioralDDoSProfile`
+    * `DeleteBehavioralDDoSProfile`
+  * Added Behavioral DDoS (BDE) Actions API:
+    * `ListBehavioralDDoSActions`
+    * `GetBehavioralDDoSAction`
+    * `UpdateBehavioralDDoSAction`
+  * (Beta) Added Client-Side Protection Rules API:
+    * `CreateClientSideProtectionRule`
+    * `ListClientSideProtectionRules`
+    * `UpdateClientSideProtectionRule`
+    * `DeleteClientSideProtectionRule`
+  * (Beta) Added Clientside Protection Configuration API:
+    * `GetClientsideProtectionConfiguration`
+    * `UpdateClientsideProtectionConfiguration`
+  * Added to `UpdateReputationProfileResponse` the following fields: `context`, `threshold`, `sharedIpHandling`, `condition`, `enabled`.
+
+
+
+
+
+
+
 
 
 
