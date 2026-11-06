@@ -138,6 +138,16 @@ func TestCreateLineage(t *testing.T) {
 							"status": 400,
 							"title": "Some SANs in the request are not Domain Validated.",
 							"type": "/error-types/domain-not-validated"
+						},
+						{
+							"context": {
+								"message": "You need to promote the first generation of your certificate for it to be listed or bound in PM."
+							},
+							"detail": "You need to promote the first generation of your certificate for it to be listed or bound in PM.",
+							"instance": "/error-types/lineage-activation-warning?traceId=1234567891015",
+							"status": 200,
+							"title": "Activation completed with one or more non-blocking warnings.",
+							"type": "/error-types/lineage-activation-warning"
 						}
 					]
 				}
@@ -207,6 +217,14 @@ func TestCreateLineage(t *testing.T) {
 							Status:   400,
 							Title:    "Some SANs in the request are not Domain Validated.",
 							Type:     "/error-types/domain-not-validated",
+						},
+						{
+							Context:  map[string]any{"message": "You need to promote the first generation of your certificate for it to be listed or bound in PM."},
+							Detail:   "You need to promote the first generation of your certificate for it to be listed or bound in PM.",
+							Instance: "/error-types/lineage-activation-warning?traceId=1234567891015",
+							Status:   200,
+							Title:    "Activation completed with one or more non-blocking warnings.",
+							Type:     "/error-types/lineage-activation-warning",
 						},
 					},
 				},
@@ -1766,6 +1784,20 @@ func TestGetLineage(t *testing.T) {
 					"organization": "Example Corp.",
 					"organizationalUnit": "IT",
 					"state": "Massachusetts"
+				},
+				"validationResults": {
+					"warnings": [
+						{
+							"context": {
+								"message": "You need to promote the first generation of your certificate for it to be listed or bound in PM."
+							},
+							"detail": "You need to promote the first generation of your certificate for it to be listed or bound in PM.",
+							"instance": "/error-types/lineage-activation-warning?traceId=1234567891016",
+							"status": 200,
+							"title": "Activation completed with one or more non-blocking warnings.",
+							"type": "/error-types/lineage-activation-warning"
+						}
+					]
 				}
 			}`,
 			expectedResponse: &GetLineageResponse{
@@ -1840,6 +1872,18 @@ func TestGetLineage(t *testing.T) {
 					Organization:       "Example Corp.",
 					OrganizationalUnit: "IT",
 					State:              "Massachusetts",
+				},
+				ValidationResults: &ValidationResults{
+					Warnings: []ValidationResultItem{
+						{
+							Context:  map[string]any{"message": "You need to promote the first generation of your certificate for it to be listed or bound in PM."},
+							Detail:   "You need to promote the first generation of your certificate for it to be listed or bound in PM.",
+							Instance: "/error-types/lineage-activation-warning?traceId=1234567891016",
+							Status:   200,
+							Title:    "Activation completed with one or more non-blocking warnings.",
+							Type:     "/error-types/lineage-activation-warning",
+						},
+					},
 				},
 			},
 		},
@@ -4908,6 +4952,71 @@ func TestPromoteLineage(t *testing.T) {
 						ActivationStatus:       "PENDING",
 						TargetEnvironment:      "PRODUCTION",
 						ActivationModifiedTime: time.Date(2026, 8, 13, 9, 56, 1, 0, time.UTC),
+					},
+				},
+			},
+		},
+		"202 OK - promote lineage to production without prior staging, skipped-staging warning": {
+			params: PromoteLineageRequest{
+				LineageID:    500038,
+				GenerationID: 7276,
+				Networks:     []TargetNetwork{TargetNetworkProduction},
+			},
+			expectedPath:        "/ccm/v2/lineages/500038/activations",
+			expectedRequestBody: `{"operationType":"PROMOTE","generationId":7276,"networks":["PRODUCTION"]}`,
+			responseStatus:      http.StatusAccepted,
+			responseBody: `{
+				"items": [
+					{
+						"activationType": "PROMOTE",
+						"activationCreatedTime": "2026-11-02T13:40:06Z",
+						"createdBy": "terraform-dev",
+						"generationId": 7276,
+						"activationId": 6104,
+						"lineageId": 500038,
+						"modifiedBy": "terraform-dev",
+						"activationStatus": "PENDING",
+						"targetEnvironment": "PRODUCTION",
+						"activationModifiedTime": "2026-11-02T13:40:06Z"
+					}
+				],
+				"totalCount": 1,
+				"validationResults": {
+					"warnings": [
+						{
+							"detail": "Production was activated without a prior staging activation. Verify carefully.",
+							"instance": "/error-types/skipped-staging?traceId=1234567891017",
+							"status": 200,
+							"title": "Generation activated to PRODUCTION without prior STAGING activation.",
+							"type": "/error-types/skipped-staging"
+						}
+					]
+				}
+			}`,
+			expectedResponse: &PromoteLineageResponse{
+				Items: []GetActivationStatusResponse{
+					{
+						ActivationType:         "PROMOTE",
+						ActivationCreatedTime:  time.Date(2026, 11, 2, 13, 40, 6, 0, time.UTC),
+						CreatedBy:              "terraform-dev",
+						GenerationID:           7276,
+						ActivationID:           6104,
+						LineageID:              500038,
+						ModifiedBy:             "terraform-dev",
+						ActivationStatus:       "PENDING",
+						TargetEnvironment:      "PRODUCTION",
+						ActivationModifiedTime: time.Date(2026, 11, 2, 13, 40, 6, 0, time.UTC),
+					},
+				},
+				ValidationResults: &ValidationResults{
+					Warnings: []ValidationResultItem{
+						{
+							Detail:   "Production was activated without a prior staging activation. Verify carefully.",
+							Instance: "/error-types/skipped-staging?traceId=1234567891017",
+							Status:   200,
+							Title:    "Generation activated to PRODUCTION without prior STAGING activation.",
+							Type:     "/error-types/skipped-staging",
+						},
 					},
 				},
 			},
