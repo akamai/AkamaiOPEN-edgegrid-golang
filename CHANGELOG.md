@@ -109,6 +109,8 @@
 
 ### BUG FIXES:
 
+* DNS
+  * Fixed an infinite loop in `ParseRData` when parsing `DNSKEY` records whose public key is split into space-separated fragments.
 
 
 

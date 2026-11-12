@@ -349,15 +349,8 @@ func resolveDNSKEYType(rData []string, fieldMap map[string]interface{}) {
 		fieldMap["flags"], _ = strconv.Atoi(parts[0])
 		fieldMap["protocol"], _ = strconv.Atoi(parts[1])
 		fieldMap["algorithm"], _ = strconv.Atoi(parts[2])
-		key := parts[3]
 		// key can have whitespace
-		if len(parts) > 4 {
-			i := 4
-			for i < len(parts) {
-				key += " " + parts[i]
-			}
-		}
-		fieldMap["key"] = key
+		fieldMap["key"] = strings.Join(parts[3:], " ")
 	}
 }
 

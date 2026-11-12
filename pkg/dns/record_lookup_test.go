@@ -342,6 +342,50 @@ func TestDNS_ParseRData(t *testing.T) {
 				"target":  []string{"bar.com"},
 			},
 		},
+		"DNSKEY with one key fragment": {
+			rType: "DNSKEY",
+			rdata: []string{"257 3 8 first"},
+			expect: map[string]interface{}{
+				"target":    []string{},
+				"flags":     257,
+				"protocol":  3,
+				"algorithm": 8,
+				"key":       "first",
+			},
+		},
+		"DNSKEY with two key fragments": {
+			rType: "DNSKEY",
+			rdata: []string{"256 3 13 first second"},
+			expect: map[string]interface{}{
+				"target":    []string{},
+				"flags":     256,
+				"protocol":  3,
+				"algorithm": 13,
+				"key":       "first second",
+			},
+		},
+		"DNSKEY with multiple key fragments": {
+			rType: "DNSKEY",
+			rdata: []string{"257 3 8 first second third fourth fifth"},
+			expect: map[string]interface{}{
+				"target":    []string{},
+				"flags":     257,
+				"protocol":  3,
+				"algorithm": 8,
+				"key":       "first second third fourth fifth",
+			},
+		},
+		"DNSKEY preserves whitespace in key": {
+			rType: "DNSKEY",
+			rdata: []string{"257 3 8  first  second\tthird "},
+			expect: map[string]interface{}{
+				"target":    []string{},
+				"flags":     257,
+				"protocol":  3,
+				"algorithm": 8,
+				"key":       " first  second\tthird ",
+			},
+		},
 		"SVCB": {
 			rType: "SVCB",
 			rdata: []string{"0 svc4.example.com."},
