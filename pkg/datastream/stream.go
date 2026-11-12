@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -357,22 +357,16 @@ func (d *ds) CreateStream(ctx context.Context, params CreateStreamRequest) (*Det
 		return nil, fmt.Errorf("%s: %w: %s", ErrCreateStream, ErrStructValidation, err)
 	}
 
-	uri, err := url.Parse(fmt.Sprintf("/datastream-config-api/v3/log/%s/streams", params.LogType.ToPathValue()))
-	if err != nil {
-		return nil, fmt.Errorf("%w: parsing URL: %s", ErrCreateStream, err)
-	}
-
-	q := uri.Query()
-	q.Add("activate", fmt.Sprintf("%t", params.Activate))
-	uri.RawQuery = q.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri.String(), nil)
+	req, err := request.NewPost(ctx, "/datastream-config-api/v3/log/%s/streams", params.LogType.ToPathValue()).
+		AddQueryParam("activate", strconv.FormatBool(params.Activate)).
+		WithBody(params.StreamConfiguration).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrCreateStream, err)
 	}
 
 	var rval DetailedStreamVersion
-	resp, err := d.Exec(req, &rval, params.StreamConfiguration)
+	resp, err := d.Exec(req, &rval)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrCreateStream, err)
 	}
@@ -396,19 +390,9 @@ func (d *ds) GetStream(ctx context.Context, params GetStreamRequest) (*DetailedS
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetStream, ErrStructValidation, err)
 	}
 
-	path := fmt.Sprintf("/datastream-config-api/v3/log/%s/streams/%d", params.LogType.ToPathValue(), params.StreamID)
-	uri, err := url.Parse(path)
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrGetStream, err)
-	}
-
-	if params.Version != nil {
-		query := uri.Query()
-		query.Add("version", strconv.FormatInt(*params.Version, 10))
-		uri.RawQuery = query.Encode()
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/datastream-config-api/v3/log/%s/streams/%d", params.LogType.ToPathValue(), params.StreamID).
+		AddQueryParamFunc("version", func() string { return strconv.FormatInt(*params.Version, 10) }, params.Version != nil).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetStream, err)
 	}
@@ -440,23 +424,16 @@ func (d *ds) UpdateStream(ctx context.Context, params UpdateStreamRequest) (*Det
 		return nil, fmt.Errorf("%s: %w: %s", ErrUpdateStream, ErrStructValidation, err)
 	}
 
-	path := fmt.Sprintf("/datastream-config-api/v3/log/%s/streams/%d", params.LogType.ToPathValue(), params.StreamID)
-	uri, err := url.Parse(path)
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrUpdateStream, err)
-	}
-
-	q := uri.Query()
-	q.Add("activate", fmt.Sprintf("%t", params.Activate))
-	uri.RawQuery = q.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri.String(), nil)
+	req, err := request.NewPut(ctx, "/datastream-config-api/v3/log/%s/streams/%d", params.LogType.ToPathValue(), params.StreamID).
+		AddQueryParam("activate", strconv.FormatBool(params.Activate)).
+		WithBody(params.StreamConfiguration).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrUpdateStream, err)
 	}
 
 	var rval DetailedStreamVersion
-	resp, err := d.Exec(req, &rval, params.StreamConfiguration)
+	resp, err := d.Exec(req, &rval)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrUpdateStream, err)
 	}
@@ -480,15 +457,7 @@ func (d *ds) DeleteStream(ctx context.Context, params DeleteStreamRequest) error
 		return fmt.Errorf("%s: %w: %s", ErrDeleteStream, ErrStructValidation, err)
 	}
 
-	uri, err := url.Parse(fmt.Sprintf(
-		"/datastream-config-api/v3/log/%s/streams/%d",
-		params.LogType.ToPathValue(), params.StreamID),
-	)
-	if err != nil {
-		return fmt.Errorf("%w: failed to parse url: %s", ErrDeleteStream, err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri.String(), nil)
+	req, err := request.NewDelete(ctx, "/datastream-config-api/v3/log/%s/streams/%d", params.LogType.ToPathValue(), params.StreamID).Build()
 	if err != nil {
 		return fmt.Errorf("%w: failed to create request: %s", ErrDeleteStream, err)
 	}
@@ -514,19 +483,9 @@ func (d *ds) ListStreams(ctx context.Context, params ListStreamsRequest) ([]Stre
 		return nil, fmt.Errorf("%s: %w: %s", ErrListStreams, ErrStructValidation, err)
 	}
 
-	path := fmt.Sprintf("/datastream-config-api/v3/log/%s/streams", params.LogType.ToPathValue())
-	uri, err := url.Parse(path)
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrListStreams, err)
-	}
-
-	q := uri.Query()
-	if params.GroupID != nil {
-		q.Add("groupId", fmt.Sprintf("%d", *params.GroupID))
-	}
-
-	uri.RawQuery = q.Encode()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/datastream-config-api/v3/log/%s/streams", params.LogType.ToPathValue()).
+		AddQueryParamFunc("groupId", func() string { return strconv.Itoa(*params.GroupID) }, params.GroupID != nil).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrListStreams, err)
 	}

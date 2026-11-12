@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
@@ -146,14 +145,7 @@ func (d *ds) GetProperties(ctx context.Context, params GetPropertiesRequest) (*P
 		return nil, fmt.Errorf("%w: %w: %w", ErrGetProperties, ErrStructValidation, err)
 	}
 
-	uri, err := url.Parse(fmt.Sprintf(
-		"/datastream-config-api/v3/log/cdn/groups/%d/properties",
-		params.GroupId))
-	if err != nil {
-		return nil, fmt.Errorf("%w: parsing URL: %w", ErrGetProperties, err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/datastream-config-api/v3/log/cdn/groups/%d/properties", params.GroupId).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetProperties, err)
 	}

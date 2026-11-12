@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -66,13 +66,7 @@ func (d *ds) ActivateStream(ctx context.Context, params ActivateStreamRequest) (
 		return nil, fmt.Errorf("%s: %w: %s", ErrActivateStream, ErrStructValidation, err)
 	}
 
-	path := fmt.Sprintf("/datastream-config-api/v3/log/%s/streams/%d/activate", params.LogType.ToPathValue(), params.StreamID)
-	uri, err := url.Parse(path)
-	if err != nil {
-		return nil, fmt.Errorf("%w: parsing URL: %s", ErrActivateStream, err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri.String(), nil)
+	req, err := request.NewPost(ctx, "/datastream-config-api/v3/log/%s/streams/%d/activate", params.LogType.ToPathValue(), params.StreamID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrActivateStream, err)
 	}
@@ -100,13 +94,7 @@ func (d *ds) DeactivateStream(ctx context.Context, params DeactivateStreamReques
 		return nil, fmt.Errorf("%s: %w: %s", ErrDeactivateStream, ErrStructValidation, err)
 	}
 
-	path := fmt.Sprintf("/datastream-config-api/v3/log/%s/streams/%d/deactivate", params.LogType.ToPathValue(), params.StreamID)
-	uri, err := url.Parse(path)
-	if err != nil {
-		return nil, fmt.Errorf("%w: parsing URL: %s", ErrDeactivateStream, err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri.String(), nil)
+	req, err := request.NewPost(ctx, "/datastream-config-api/v3/log/%s/streams/%d/deactivate", params.LogType.ToPathValue(), params.StreamID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrDeactivateStream, err)
 	}
@@ -134,13 +122,7 @@ func (d *ds) GetActivationHistory(ctx context.Context, params GetActivationHisto
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetActivationHistory, ErrStructValidation, err)
 	}
 
-	path := fmt.Sprintf("/datastream-config-api/v3/log/%s/streams/%d/activation-history", params.LogType.ToPathValue(), params.StreamID)
-	uri, err := url.Parse(path)
-	if err != nil {
-		return nil, fmt.Errorf("%w: parsing URL: %s", ErrGetActivationHistory, err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/datastream-config-api/v3/log/%s/streams/%d/activation-history", params.LogType.ToPathValue(), params.StreamID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetActivationHistory, err)
 	}
