@@ -8,13 +8,15 @@ import (
 	"io"
 	"net/http"
 	"net/http/httputil"
+
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 )
 
 var (
 	// ErrInvalidArgument is returned when invalid number of arguments were supplied to a function
 	ErrInvalidArgument = errors.New("invalid arguments provided")
 	// ErrMarshaling represents marshaling error
-	ErrMarshaling = errors.New("marshaling input")
+	ErrMarshaling = request.ErrMarshaling
 	// ErrUnmarshaling represents unmarshaling error
 	ErrUnmarshaling = errors.New("unmarshaling output")
 )

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -57,12 +58,10 @@ func (b *botman) GetCustomCode(ctx context.Context, params GetCustomCodeRequest)
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/advanced-settings/transactional-endpoint-protection/custom-code",
 		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomCode request: %w", err)
 	}
@@ -89,19 +88,17 @@ func (b *botman) UpdateCustomCode(ctx context.Context, params UpdateCustomCodeRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/advanced-settings/transactional-endpoint-protection/custom-code",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateCustomCode request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateCustomCode request failed: %w", err)
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -31,9 +32,7 @@ func (b *botman) GetBotDetectionList(ctx context.Context, params GetBotDetection
 	logger := b.Log(ctx)
 	logger.Debug("GetBotDetectionList")
 
-	uri := "/appsec/v1/bot-detections"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/bot-detections").Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetBotDetectionList request: %w", err)
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -131,13 +132,11 @@ func (b *botman) GetRecategorizedAkamaiDefinedBot(ctx context.Context, params Ge
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/recategorized-akamai-defined-bots/%s",
 		params.ConfigID,
 		params.Version,
-		params.BotID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.BotID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRecategorizedAkamaiDefinedBot request: %w", err)
 	}
@@ -164,13 +163,11 @@ func (b *botman) GetRecategorizedAkamaiDefinedBotList(ctx context.Context, param
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/recategorized-akamai-defined-bots",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetlustomDenyList request: %w", err)
 	}
@@ -207,20 +204,18 @@ func (b *botman) UpdateRecategorizedAkamaiDefinedBot(ctx context.Context, params
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/recategorized-akamai-defined-bots/%s",
 		params.ConfigID,
 		params.Version,
 		params.BotID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateRecategorizedAkamaiDefinedBot request: %w", err)
 	}
 
 	var result RecategorizedAkamaiDefinedBotResponse
-	resp, err := b.Exec(req, &result, params)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateRecategorizedAkamaiDefinedBot request failed: %w", err)
 	}
@@ -241,19 +236,17 @@ func (b *botman) CreateRecategorizedAkamaiDefinedBot(ctx context.Context, params
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewPost(ctx,
 		"/appsec/v1/configs/%d/versions/%d/recategorized-akamai-defined-bots",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	).WithBody(params).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateRecategorizedAkamaiDefinedBot request: %w", err)
 	}
 
 	var result RecategorizedAkamaiDefinedBotResponse
-	resp, err := b.Exec(req, &result, params)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("CreateRecategorizedAkamaiDefinedBot request failed: %w", err)
 	}
@@ -274,12 +267,10 @@ func (b *botman) RemoveRecategorizedAkamaiDefinedBot(ctx context.Context, params
 		return fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/recategorized-akamai-defined-bots/%s",
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/recategorized-akamai-defined-bots/%s",
 		params.ConfigID,
 		params.Version,
-		params.BotID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+		params.BotID).Build()
 	if err != nil {
 		return fmt.Errorf("failed to create RemoveRecategorizedAkamaiDefinedBot request: %w", err)
 	}

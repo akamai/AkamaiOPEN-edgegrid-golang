@@ -267,13 +267,24 @@ func TestBotman_CreateCustomClient(t *testing.T) {
 			params: CreateCustomClientRequest{
 				ConfigID:    43253,
 				Version:     15,
-				JsonPayload: json.RawMessage(`{"testKey":"testValue3"}`),
+				JsonPayload: json.RawMessage(`{ "testKey": "testValue3" }`),
 			},
 			expectedRequestBody: `{"testKey":"testValue3"}`,
 			responseStatus:      http.StatusCreated,
 			responseBody:        `{"customClientId":"cc9c3f89-e179-4892-89cf-d5e623ba9dc7", "testKey":"testValue3"}`,
 			expectedResponse:    map[string]interface{}{"customClientId": "cc9c3f89-e179-4892-89cf-d5e623ba9dc7", "testKey": "testValue3"},
 			expectedPath:        "/appsec/v1/configs/43253/versions/15/custom-clients",
+		},
+		"Invalid JSON payload": {
+			params: CreateCustomClientRequest{
+				ConfigID:    43253,
+				Version:     15,
+				JsonPayload: json.RawMessage(`{"testKey":`),
+			},
+			withError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "failed to marshal request body")
+				assert.ErrorIs(t, err, session.ErrMarshaling)
+			},
 		},
 		"500 internal server error": {
 			params: CreateCustomClientRequest{
@@ -386,6 +397,18 @@ func TestBotman_UpdateCustomClient(t *testing.T) {
 			responseBody:        `{"customClientId":"cc9c3f89-e179-4892-89cf-d5e623ba9dc7", "testKey":"testValue3"}`,
 			expectedResponse:    map[string]interface{}{"customClientId": "cc9c3f89-e179-4892-89cf-d5e623ba9dc7", "testKey": "testValue3"},
 			expectedPath:        "/appsec/v1/configs/43253/versions/10/custom-clients/cc9c3f89-e179-4892-89cf-d5e623ba9dc7",
+		},
+		"Invalid JSON payload": {
+			params: UpdateCustomClientRequest{
+				ConfigID:       43253,
+				Version:        10,
+				CustomClientID: "cc9c3f89-e179-4892-89cf-d5e623ba9dc7",
+				JsonPayload:    json.RawMessage(`{"testKey":`),
+			},
+			withError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "failed to marshal request body")
+				assert.ErrorIs(t, err, session.ErrMarshaling)
+			},
 		},
 		"500 internal server error": {
 			params: UpdateCustomClientRequest{

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -125,13 +126,11 @@ func (b *botman) GetCustomBotCategory(ctx context.Context, params GetCustomBotCa
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-bot-categories/%s",
 		params.ConfigID,
 		params.Version,
-		params.CategoryID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.CategoryID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomBotCategory request: %w", err)
 	}
@@ -158,13 +157,11 @@ func (b *botman) GetCustomBotCategoryList(ctx context.Context, params GetCustomB
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-bot-categories",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetlustomDenyList request: %w", err)
 	}
@@ -201,20 +198,18 @@ func (b *botman) UpdateCustomBotCategory(ctx context.Context, params UpdateCusto
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-bot-categories/%s",
 		params.ConfigID,
 		params.Version,
 		params.CategoryID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateCustomBotCategory request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateCustomBotCategory request failed: %w", err)
 	}
@@ -235,19 +230,17 @@ func (b *botman) CreateCustomBotCategory(ctx context.Context, params CreateCusto
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewPost(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-bot-categories",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateCustomBotCategory request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("CreateCustomBotCategory request failed: %w", err)
 	}
@@ -268,12 +261,10 @@ func (b *botman) RemoveCustomBotCategory(ctx context.Context, params RemoveCusto
 		return fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/custom-bot-categories/%s",
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/custom-bot-categories/%s",
 		params.ConfigID,
 		params.Version,
-		params.CategoryID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+		params.CategoryID).Build()
 	if err != nil {
 		return fmt.Errorf("failed to create RemoveCustomBotCategory request: %w", err)
 	}

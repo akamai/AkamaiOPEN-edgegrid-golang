@@ -158,6 +158,7 @@ func (b *Builder) UseCommaSeparatedQuery() *Builder {
 
 // Build constructs the HTTP request based on the provided context, method, path, and query parameters.
 // By default, standard multi-value query parameters are used.
+// JSON marshaling failures wrap ErrMarshaling.
 func (b *Builder) Build() (*http.Request, error) {
 	if !strings.HasPrefix(b.path, "/") {
 		return nil, fmt.Errorf("path must start with '/'")
@@ -201,7 +202,7 @@ func (b *Builder) Build() (*http.Request, error) {
 		default:
 			data, err := json.Marshal(b.body)
 			if err != nil {
-				return nil, fmt.Errorf("failed to marshal request body: %w", err)
+				return nil, fmt.Errorf("failed to marshal request body: %w: %w", ErrMarshaling, err)
 			}
 			bodyReader = bytes.NewReader(data)
 		}
