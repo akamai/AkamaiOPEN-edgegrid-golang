@@ -377,15 +377,8 @@ func resolveDSType(rData []string, fieldMap map[string]interface{}) {
 		fieldMap["keytag"], _ = strconv.Atoi(parts[0])
 		fieldMap["digest_type"], _ = strconv.Atoi(parts[2])
 		fieldMap["algorithm"], _ = strconv.Atoi(parts[1])
-		dig := parts[3]
 		// digest can have whitespace
-		if len(parts) > 4 {
-			i := 4
-			for i < len(parts) {
-				dig += " " + parts[i]
-			}
-		}
-		fieldMap["digest"] = dig
+		fieldMap["digest"] = strings.Join(parts[3:], " ")
 	}
 }
 

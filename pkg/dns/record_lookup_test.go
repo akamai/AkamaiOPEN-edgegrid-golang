@@ -386,6 +386,50 @@ func TestDNS_ParseRData(t *testing.T) {
 				"key":       " first  second\tthird ",
 			},
 		},
+		"DS with one digest fragment": {
+			rType: "DS",
+			rdata: []string{"12345 8 2 first"},
+			expect: map[string]interface{}{
+				"target":      []string{},
+				"keytag":      12345,
+				"digest_type": 2,
+				"algorithm":   8,
+				"digest":      "first",
+			},
+		},
+		"DS with two digest fragments": {
+			rType: "DS",
+			rdata: []string{"54321 13 4 first second"},
+			expect: map[string]interface{}{
+				"target":      []string{},
+				"keytag":      54321,
+				"digest_type": 4,
+				"algorithm":   13,
+				"digest":      "first second",
+			},
+		},
+		"DS with multiple digest fragments": {
+			rType: "DS",
+			rdata: []string{"12345 8 2 first second third fourth fifth"},
+			expect: map[string]interface{}{
+				"target":      []string{},
+				"keytag":      12345,
+				"digest_type": 2,
+				"algorithm":   8,
+				"digest":      "first second third fourth fifth",
+			},
+		},
+		"DS preserves whitespace in digest": {
+			rType: "DS",
+			rdata: []string{"12345 8 2  first  second\tthird "},
+			expect: map[string]interface{}{
+				"target":      []string{},
+				"keytag":      12345,
+				"digest_type": 2,
+				"algorithm":   8,
+				"digest":      " first  second\tthird ",
+			},
+		},
 		"SVCB": {
 			rType: "SVCB",
 			rdata: []string{"0 svc4.example.com."},
