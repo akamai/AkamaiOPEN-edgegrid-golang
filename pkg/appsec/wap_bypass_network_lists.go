@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -130,14 +131,7 @@ func (p *appsec) GetWAPBypassNetworkLists(ctx context.Context, params GetWAPBypa
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/bypass-network-lists",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/bypass-network-lists", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetWAPBypassNetworkLists request: %w", err)
 	}
@@ -164,20 +158,15 @@ func (p *appsec) UpdateWAPBypassNetworkLists(ctx context.Context, params UpdateW
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/bypass-network-lists",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/bypass-network-lists", params.ConfigID, params.Version, params.PolicyID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateWAPBypassNetworkLists request: %w", err)
 	}
 
 	var result UpdateWAPBypassNetworkListsResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update WAP bypass network lists request failed: %w", err)
 	}
@@ -199,20 +188,15 @@ func (p *appsec) RemoveWAPBypassNetworkLists(ctx context.Context, params RemoveW
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/bypass-network-lists",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/bypass-network-lists", params.ConfigID, params.Version, params.PolicyID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveWAPBypassNetworkLists request: %w", err)
 	}
 
 	var result RemoveWAPBypassNetworkListsResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("remove WAP bypass network lists request failed: %w", err)
 	}

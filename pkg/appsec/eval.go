@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -154,13 +155,7 @@ func (p *appsec) GetEval(ctx context.Context, params GetEvalRequest) (*GetEvalRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/mode",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/mode", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetEval request: %w", err)
 	}
@@ -188,13 +183,7 @@ func (p *appsec) GetEvals(ctx context.Context, params GetEvalsRequest) (*GetEval
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/mode",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/mode", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetEvals request: %w", err)
 	}
@@ -221,20 +210,15 @@ func (p *appsec) UpdateEval(ctx context.Context, params UpdateEvalRequest) (*Upd
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/eval",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/eval", params.ConfigID, params.Version, params.PolicyID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateEval request: %w", err)
 	}
 
 	var result UpdateEvalResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update eval request failed: %w", err)
 	}
@@ -255,20 +239,15 @@ func (p *appsec) RemoveEval(ctx context.Context, params RemoveEvalRequest) (*Rem
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/eval",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/eval", params.ConfigID, params.Version, params.PolicyID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveEval request: %w", err)
 	}
 
 	var result RemoveEvalResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("remove eval request failed: %w", err)
 	}

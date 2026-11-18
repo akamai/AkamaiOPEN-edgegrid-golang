@@ -258,13 +258,14 @@ func (p *appsec) UpdateAdvancedSettingsURLEvasionDefense(ctx context.Context, pa
 
 	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/advanced-settings/url-evasion-defense", params.ConfigID, params.Version).
 		AddQueryParam("disableLegacyEvasivePathMatch", strconv.FormatBool(params.DisableLegacyEvasivePathMatch)).
+		WithBody(params.Body).
 		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateAdvancedSettingsURLEvasionDefense request: %w", err)
 	}
 
 	var result UpdateAdvancedSettingsURLEvasionDefenseResponse
-	resp, err := p.Exec(req, &result, params.Body)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update advanced settings URL Evasion Defense request failed: %w", err)
 	}

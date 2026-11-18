@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -142,12 +143,7 @@ func (p *appsec) GetSelectedHostname(ctx context.Context, params GetSelectedHost
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/selected-hostnames",
-		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/selected-hostnames", params.ConfigID, params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetSelectedHostname request: %w", err)
 	}
@@ -174,12 +170,7 @@ func (p *appsec) GetSelectedHostnames(ctx context.Context, params GetSelectedHos
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/selected-hostnames",
-		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/selected-hostnames", params.ConfigID, params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetSelectedHostnames request: %w", err)
 	}
@@ -206,19 +197,15 @@ func (p *appsec) UpdateSelectedHostnames(ctx context.Context, params UpdateSelec
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/selected-hostnames",
-		params.ConfigID,
-		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/selected-hostnames", params.ConfigID, params.Version).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateSelectedHostnames request: %w", err)
 	}
 
 	var result UpdateSelectedHostnamesResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update selected hostnames request failed: %w", err)
 	}
@@ -240,19 +227,15 @@ func (p *appsec) UpdateSelectedHostname(ctx context.Context, params UpdateSelect
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/selected-hostnames",
-		params.ConfigID,
-		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/selected-hostnames", params.ConfigID, params.Version).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateSelectedHostname request: %w", err)
 	}
 
 	var result UpdateSelectedHostnameResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update selected hostname request failed: %w", err)
 	}

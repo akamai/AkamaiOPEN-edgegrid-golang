@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -98,13 +99,7 @@ func (p *appsec) GetRatePolicyActions(ctx context.Context, params GetRatePolicyA
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rate-policies",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rate-policies", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRatePolicyActions request: %w", err)
 	}
@@ -141,21 +136,15 @@ func (p *appsec) UpdateRatePolicyAction(ctx context.Context, params UpdateRatePo
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rate-policies/%d",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.RatePolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rate-policies/%d", params.ConfigID, params.Version, params.PolicyID, params.RatePolicyID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateRatePolicyAction request: %w", err)
 	}
 
 	var result UpdateRatePolicyActionResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update rate policy action request failed: %w", err)
 	}

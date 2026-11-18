@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"reflect"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -262,13 +263,7 @@ func (p *appsec) GetReputationProfile(ctx context.Context, params GetReputationP
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/reputation-profiles/%d",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.ReputationProfileID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/reputation-profiles/%d", params.ConfigID, params.ConfigVersion, params.ReputationProfileID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetReputationProfile request: %w", err)
 	}
@@ -295,13 +290,7 @@ func (p *appsec) GetReputationProfiles(ctx context.Context, params GetReputation
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/reputation-profiles",
-		params.ConfigID,
-		params.ConfigVersion,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/reputation-profiles", params.ConfigID, params.ConfigVersion).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetReputationProfiles request: %w", err)
 	}
@@ -338,21 +327,16 @@ func (p *appsec) UpdateReputationProfile(ctx context.Context, params UpdateReput
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/reputation-profiles/%d",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.ReputationProfileID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/reputation-profiles/%d", params.ConfigID, params.ConfigVersion, params.ReputationProfileID).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateReputationProfile request: %w", err)
 	}
-	req.Header.Set("Content-Type", "application/json")
 
 	var result UpdateReputationProfileResponse
-	resp, err := p.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update reputation profile request failed: %w", err)
 	}
@@ -373,20 +357,16 @@ func (p *appsec) CreateReputationProfile(ctx context.Context, params CreateReput
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/reputation-profiles",
-		params.ConfigID,
-		params.ConfigVersion,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/versions/%d/reputation-profiles", params.ConfigID, params.ConfigVersion).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateReputationProfile request: %w", err)
 	}
 
 	var result CreateReputationProfileResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("create reputation profile request failed: %w", err)
 	}
@@ -407,8 +387,7 @@ func (p *appsec) RemoveReputationProfile(ctx context.Context, params RemoveReput
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/reputation-profiles/%d", params.ConfigID, params.ConfigVersion, params.ReputationProfileID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/reputation-profiles/%d", params.ConfigID, params.ConfigVersion, params.ReputationProfileID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveReputationProfile request: %w", err)
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -51,21 +52,15 @@ func (p *appsec) GetSelectableHostnames(ctx context.Context, params GetSelectabl
 	logger := p.Log(ctx)
 	logger.Debug("GetSelectableHostnamess")
 
-	var uri string
+	path := "/appsec/v1/contracts/%s/groups/%d/selectable-hostnames"
+	pathArgs := []any{params.ContractID, params.GroupID}
 
 	if params.ConfigID != 0 {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/selectable-hostnames",
-			params.ConfigID,
-			params.Version)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/contracts/%s/groups/%d/selectable-hostnames",
-			params.ContractID,
-			params.GroupID)
+		path = "/appsec/v1/configs/%d/versions/%d/selectable-hostnames"
+		pathArgs = []any{params.ConfigID, params.Version}
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, path, pathArgs...).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetSelectableHostnames request: %w", err)
 	}

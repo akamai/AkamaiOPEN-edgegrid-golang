@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -36,14 +37,9 @@ func (p *appsec) GetEvalGroup(ctx context.Context, params GetAttackGroupRequest)
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/eval-groups/%s?includeConditionException=true",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.Group)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/eval-groups/%s", params.ConfigID, params.Version, params.PolicyID, params.Group).
+		AddQueryParam("includeConditionException", "true").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetEvalGroup request: %w", err)
 	}
@@ -70,13 +66,9 @@ func (p *appsec) GetEvalGroups(ctx context.Context, params GetAttackGroupsReques
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/eval-groups?includeConditionException=true",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/eval-groups", params.ConfigID, params.Version, params.PolicyID).
+		AddQueryParam("includeConditionException", "true").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetEvalGroups request: %w", err)
 	}
@@ -113,21 +105,15 @@ func (p *appsec) UpdateEvalGroup(ctx context.Context, params UpdateAttackGroupRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/eval-groups/%s/action-condition-exception",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.Group,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/eval-groups/%s/action-condition-exception", params.ConfigID, params.Version, params.PolicyID, params.Group).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateEvalGroup request: %w", err)
 	}
 
 	var result UpdateAttackGroupResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update eval group request failed: %w", err)
 	}

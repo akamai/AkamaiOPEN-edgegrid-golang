@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -98,12 +99,7 @@ func (p *appsec) GetAdvancedSettingsJA4Fingerprint(ctx context.Context, params G
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/advanced-settings/ja4-fingerprint",
-		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/advanced-settings/ja4-fingerprint", params.ConfigID, params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetAdvancedSettingsJA4Fingerprint request: %w", err)
 	}
@@ -130,18 +126,15 @@ func (p *appsec) UpdateAdvancedSettingsJA4Fingerprint(ctx context.Context, param
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/advanced-settings/ja4-fingerprint",
-		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/advanced-settings/ja4-fingerprint", params.ConfigID, params.Version).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateAdvancedSettingsJA4Fingerprint request: %w", err)
 	}
 
 	var result UpdateAdvancedSettingsJA4FingerprintResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update advanced settings JA4 Fingerprint failed: %w", err)
 	}
@@ -162,24 +155,21 @@ func (p *appsec) RemoveAdvancedSettingsJA4Fingerprint(ctx context.Context, param
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/advanced-settings/ja4-fingerprint",
-		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create RemoveAdvancedSettingsJA4Fingerprint request: %w", err)
-	}
-
-	request := UpdateAdvancedSettingsJA4FingerprintRequest{
+	body := UpdateAdvancedSettingsJA4FingerprintRequest{
 		ConfigID:    params.ConfigID,
 		Version:     params.Version,
 		HeaderNames: nil,
 	}
 
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/advanced-settings/ja4-fingerprint", params.ConfigID, params.Version).
+		WithBody(body).
+		Build()
+	if err != nil {
+		return nil, fmt.Errorf("failed to create RemoveAdvancedSettingsJA4Fingerprint request: %w", err)
+	}
+
 	var result RemoveAdvancedSettingsJA4FingerprintResponse
-	resp, err := p.Exec(req, &result, request)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("remove advanced settings JA4 Fingerprint failed: %w", err)
 	}

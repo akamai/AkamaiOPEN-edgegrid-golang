@@ -4,9 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
-	"strconv"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -315,23 +314,9 @@ func (p *appsec) GetRapidRules(ctx context.Context, params GetRapidRulesRequest)
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri, err := url.Parse(fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID))
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse rapid-rule URL: %s", err)
-	}
-
-	if params.IncludeExpiryDetails {
-		q := uri.Query()
-		q.Add("includeExpiryDetails", strconv.FormatBool(true))
-		uri.RawQuery = q.Encode()
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules", params.ConfigID, params.Version, params.PolicyID).
+		AddQueryParamIf("includeExpiryDetails", "true", params.IncludeExpiryDetails).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRapidRules request: %w", err)
 	}
@@ -367,9 +352,7 @@ func (p *appsec) GetRapidRulesDefaultAction(ctx context.Context, params GetRapid
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := getRapidRulesDefaultActionURI(params.ConfigID, params.Version, params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/action", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRapidRulesDefaultAction request: %w", err)
 	}
@@ -396,9 +379,7 @@ func (p *appsec) GetRapidRulesStatus(ctx context.Context, params GetRapidRulesSt
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := getRapidRulesStatusURI(params.ConfigID, params.Version, params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/status", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRapidRulesStatus request: %w", err)
 	}
@@ -425,15 +406,15 @@ func (p *appsec) UpdateRapidRulesStatus(ctx context.Context, params UpdateRapidR
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := getRapidRulesStatusURI(params.ConfigID, params.Version, params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/status", params.ConfigID, params.Version, params.PolicyID).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateRapidRulesStatus request: %w", err)
 	}
 
 	var result UpdateRapidRulesStatusResponse
-	resp, err := p.Exec(req, &result, params.Body)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update rapid rules status request failed: %w", err)
 	}
@@ -454,15 +435,15 @@ func (p *appsec) UpdateRapidRulesDefaultAction(ctx context.Context, params Updat
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := getRapidRulesDefaultActionURI(params.ConfigID, params.Version, params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/action", params.ConfigID, params.Version, params.PolicyID).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateRapidRulesDefaultActionRequest request: %w", err)
 	}
 
 	var result UpdateRapidRulesDefaultActionResponse
-	resp, err := p.Exec(req, &result, params.Body)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update rapid rules default action request failed: %w", err)
 	}
@@ -483,20 +464,15 @@ func (p *appsec) UpdateRapidRuleActionLock(ctx context.Context, params UpdateRap
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/%d/lock",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.RuleID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/%d/lock", params.ConfigID, params.Version, params.PolicyID, params.RuleID).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateRapidRuleActionLockRequest request: %w", err)
 	}
 
 	var result UpdateRapidRuleActionLockResponse
-	resp, err := p.Exec(req, &result, params.Body)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update rapid rule action lock request failed: %w", err)
 	}
@@ -517,21 +493,15 @@ func (p *appsec) UpdateRapidRuleAction(ctx context.Context, params UpdateRapidRu
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/%d/versions/%d/action",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.RuleID,
-		params.RuleVersion)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/%d/versions/%d/action", params.ConfigID, params.Version, params.PolicyID, params.RuleID, params.RuleVersion).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateRapidRuleActionRequest request: %w", err)
 	}
 
 	var result UpdateRapidRuleActionResponse
-	resp, err := p.Exec(req, &result, params.Body)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update rapid rule action request failed: %w", err)
 	}
@@ -552,20 +522,15 @@ func (p *appsec) UpdateRapidRuleException(ctx context.Context, params UpdateRapi
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/%d/condition-exception",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.RuleID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/%d/condition-exception", params.ConfigID, params.Version, params.PolicyID, params.RuleID).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateRapidRuleExceptionRequest request: %w", err)
 	}
 
 	var result UpdateRapidRuleExceptionResponse
-	resp, err := p.Exec(req, &result, params.Body)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update rapid rule exception request failed: %w", err)
 	}
@@ -576,20 +541,4 @@ func (p *appsec) UpdateRapidRuleException(ctx context.Context, params UpdateRapi
 	}
 
 	return &result, nil
-}
-
-func getRapidRulesStatusURI(configID int64, version int64, policyID string) string {
-	return fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/status",
-		configID,
-		version,
-		policyID)
-}
-
-func getRapidRulesDefaultActionURI(configID int64, version int64, policyID string) string {
-	return fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rapid-rules/action",
-		configID,
-		version,
-		policyID)
 }

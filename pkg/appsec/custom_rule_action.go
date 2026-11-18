@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -114,13 +115,7 @@ func (a *appsec) GetCustomRuleAction(ctx context.Context, params GetCustomRuleAc
 
 	var result GetCustomRuleActionResponse
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/custom-rules",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/custom-rules", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomRuleAction request: %w", err)
 	}
@@ -155,13 +150,7 @@ func (a *appsec) GetCustomRuleActions(ctx context.Context, params GetCustomRuleA
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/custom-rules",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/custom-rules", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomRuleActions request: %w", err)
 	}
@@ -198,21 +187,15 @@ func (a *appsec) UpdateCustomRuleAction(ctx context.Context, params UpdateCustom
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/custom-rules/%d",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.RuleID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/custom-rules/%d", params.ConfigID, params.Version, params.PolicyID, params.RuleID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateCustomRuleAction request: %w", err)
 	}
 
 	var result UpdateCustomRuleActionResponse
-	resp, err := a.Exec(req, &result, params)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update custom rule action request failed: %w", err)
 	}

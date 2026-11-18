@@ -219,12 +219,9 @@ func (b *Builder) Build() (*http.Request, error) {
 }
 
 func validateQuery(query url.Values) error {
-	for key, values := range query {
+	for key := range query {
 		if key == "" {
 			return fmt.Errorf("query parameter key cannot be empty")
-		}
-		if slices.Contains(values, "") {
-			return fmt.Errorf("'%s' query parameter value cannot contain empty value", key)
 		}
 	}
 	return nil

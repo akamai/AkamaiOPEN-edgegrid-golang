@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -66,22 +67,14 @@ func (p *appsec) GetApiEndpoints(ctx context.Context, params GetApiEndpointsRequ
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri string
+	path := "/appsec/v1/configs/%d/versions/%d/api-endpoints"
+	pathArgs := []any{params.ConfigID, params.Version}
 	if params.PolicyID != "" {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/api-endpoints",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/api-endpoints",
-			params.ConfigID,
-			params.Version,
-		)
+		path = "/appsec/v1/configs/%d/versions/%d/security-policies/%s/api-endpoints"
+		pathArgs = append(pathArgs, params.PolicyID)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, path, pathArgs...).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetApiEndpoints request: %w", err)
 	}

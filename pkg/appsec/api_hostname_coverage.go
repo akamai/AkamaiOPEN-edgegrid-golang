@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -51,8 +52,7 @@ func (p *appsec) GetApiHostnameCoverage(ctx context.Context, _ GetApiHostnameCov
 	logger := p.Log(ctx)
 	logger.Debug("GetApiHostnameCoverage")
 
-	uri := "/appsec/v1/hostname-coverage"
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/hostname-coverage").Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetApiHostnameCoverage request: %w", err)
 	}

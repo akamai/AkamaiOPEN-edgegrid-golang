@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -279,14 +280,9 @@ func (p *appsec) GetMatchTarget(ctx context.Context, params GetMatchTargetReques
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/match-targets/%d?includeChildObjectName=true",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.TargetID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/match-targets/%d", params.ConfigID, params.ConfigVersion, params.TargetID).
+		AddQueryParam("includeChildObjectName", "true").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetMatchTarget request: %w", err)
 	}
@@ -313,13 +309,7 @@ func (p *appsec) GetMatchTargets(ctx context.Context, params GetMatchTargetsRequ
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/match-targets",
-		params.ConfigID,
-		params.ConfigVersion,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/match-targets", params.ConfigID, params.ConfigVersion).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetMatchTargets request: %w", err)
 	}
@@ -361,21 +351,16 @@ func (p *appsec) UpdateMatchTarget(ctx context.Context, params UpdateMatchTarget
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/match-targets/%d",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.TargetID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/match-targets/%d", params.ConfigID, params.ConfigVersion, params.TargetID).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateMatchTarget request: %w", err)
 	}
 
 	var result UpdateMatchTargetResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update match target request failed: %w", err)
 	}
@@ -396,20 +381,16 @@ func (p *appsec) CreateMatchTarget(ctx context.Context, params CreateMatchTarget
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/match-targets",
-		params.ConfigID,
-		params.ConfigVersion,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/versions/%d/match-targets", params.ConfigID, params.ConfigVersion).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateMatchTarget request: %w", err)
 	}
 
 	var result CreateMatchTargetResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("create match target request failed: %w", err)
 	}
@@ -430,8 +411,7 @@ func (p *appsec) RemoveMatchTarget(ctx context.Context, params RemoveMatchTarget
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/match-targets/%d", params.ConfigID, params.ConfigVersion, params.TargetID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/match-targets/%d", params.ConfigID, params.ConfigVersion, params.TargetID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveMatchTarget request: %w", err)
 	}

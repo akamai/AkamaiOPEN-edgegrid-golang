@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -126,9 +127,9 @@ func (a *appsec) GetAdvancedSettingsRequestBody(ctx context.Context, params GetA
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := getRequestBodyURI(params.ConfigID, params.Version, params.PolicyID)
+	path, pathArgs := getRequestBodyURI(params.ConfigID, params.Version, params.PolicyID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, path, pathArgs...).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetAdvancedSettingsRequestBody request: %w", err)
 	}
@@ -155,15 +156,17 @@ func (a *appsec) UpdateAdvancedSettingsRequestBody(ctx context.Context, params U
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := getRequestBodyURI(params.ConfigID, params.Version, params.PolicyID)
+	path, pathArgs := getRequestBodyURI(params.ConfigID, params.Version, params.PolicyID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, path, pathArgs...).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateAdvancedSettingsRequestBody request: %w", err)
 	}
 
 	var result UpdateAdvancedSettingsRequestBodyResponse
-	resp, err := a.Exec(req, &result, params)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update advanced settings request body request failed: %w", err)
 	}
@@ -184,15 +187,17 @@ func (a *appsec) RemoveAdvancedSettingsRequestBody(ctx context.Context, params R
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := getRequestBodyURI(params.ConfigID, params.Version, params.PolicyID)
+	path, pathArgs := getRequestBodyURI(params.ConfigID, params.Version, params.PolicyID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, path, pathArgs...).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateAdvancedSettingsRequestBody request: %w", err)
 	}
 
 	var result RemoveAdvancedSettingsRequestBodyResponse
-	resp, err := a.Exec(req, &result, params)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("remove advanced settings request body request failed: %w", err)
 	}
@@ -205,14 +210,9 @@ func (a *appsec) RemoveAdvancedSettingsRequestBody(ctx context.Context, params R
 	return &result, nil
 }
 
-func getRequestBodyURI(configID, configVersion int64, policyID string) string {
-	var uri string
+func getRequestBodyURI(configID, configVersion int64, policyID string) (string, []any) {
 	if policyID != "" {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/request-body", configID, configVersion, policyID)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/advanced-settings/request-body", configID, configVersion)
+		return "/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/request-body", []any{configID, configVersion, policyID}
 	}
-	return uri
+	return "/appsec/v1/configs/%d/versions/%d/advanced-settings/request-body", []any{configID, configVersion}
 }

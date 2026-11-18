@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -39,9 +40,7 @@ func (p *appsec) GetSiemDefinitions(ctx context.Context, params GetSiemDefinitio
 	logger := p.Log(ctx)
 	logger.Debug("GetSiemDefinitions")
 
-	uri := "/appsec/v1/siem-definitions"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/siem-definitions").Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetSiemDefinitions request: %w", err)
 	}

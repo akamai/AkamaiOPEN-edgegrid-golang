@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -102,21 +103,9 @@ func (p *appsec) GetAdvancedSettingsEvasivePathMatch(ctx context.Context, params
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri string
-	if params.PolicyID != "" {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/evasive-path-match",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/advanced-settings/evasive-path-match",
-			params.ConfigID,
-			params.Version)
-	}
+	path, pathArgs := getEvasivePathMatchURI(params.ConfigID, params.Version, params.PolicyID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, path, pathArgs...).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetAdvancedSettingsEvasivePathMatch request: %w", err)
 	}
@@ -143,28 +132,18 @@ func (p *appsec) UpdateAdvancedSettingsEvasivePathMatch(ctx context.Context, par
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri string
-	if params.PolicyID != "" {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/evasive-path-match",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/advanced-settings/evasive-path-match",
-			params.ConfigID,
-			params.Version)
-	}
+	path, pathArgs := getEvasivePathMatchURI(params.ConfigID, params.Version, params.PolicyID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, path, pathArgs...).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateAdvancedSettingsEvasivePathMatch request: %w", err)
 	}
-	req.Header.Set("Content-Type", "application/json")
 
 	var result UpdateAdvancedSettingsEvasivePathMatchResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update advanced settings evasive path match request failed: %w", err)
 	}
@@ -181,13 +160,13 @@ func (p *appsec) RemoveAdvancedSettingsEvasivePathMatch(ctx context.Context, par
 	logger := p.Log(ctx)
 	logger.Debug("RemoveAdvancedSettingsEvasivePathMatch")
 
-	request := UpdateAdvancedSettingsEvasivePathMatchRequest{
+	updateParams := UpdateAdvancedSettingsEvasivePathMatchRequest{
 		ConfigID:        params.ConfigID,
 		Version:         params.Version,
 		PolicyID:        params.PolicyID,
 		EnablePathMatch: false,
 	}
-	_, err := p.UpdateAdvancedSettingsEvasivePathMatch(ctx, request)
+	_, err := p.UpdateAdvancedSettingsEvasivePathMatch(ctx, updateParams)
 	if err != nil {
 		return nil, fmt.Errorf("remove advanced settings evasive path match request failed: %w", err)
 	}
@@ -198,4 +177,11 @@ func (p *appsec) RemoveAdvancedSettingsEvasivePathMatch(ctx context.Context, par
 		EnablePathMatch: false,
 	}
 	return &response, nil
+}
+
+func getEvasivePathMatchURI(configID, configVersion int64, policyID string) (string, []any) {
+	if policyID != "" {
+		return "/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/evasive-path-match", []any{configID, configVersion, policyID}
+	}
+	return "/appsec/v1/configs/%d/versions/%d/advanced-settings/evasive-path-match", []any{configID, configVersion}
 }

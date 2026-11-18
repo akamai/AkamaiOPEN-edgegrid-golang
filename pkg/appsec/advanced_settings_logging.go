@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -147,21 +148,9 @@ func (p *appsec) GetAdvancedSettingsLogging(ctx context.Context, params GetAdvan
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri string
-	if params.PolicyID != "" {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/logging",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/advanced-settings/logging",
-			params.ConfigID,
-			params.Version)
-	}
+	path, pathArgs := getLoggingURI(params.ConfigID, params.Version, params.PolicyID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, path, pathArgs...).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetAdvancedSettingsLogging request: %w", err)
 	}
@@ -188,28 +177,18 @@ func (p *appsec) UpdateAdvancedSettingsLogging(ctx context.Context, params Updat
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri string
-	if params.PolicyID != "" {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/logging",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/advanced-settings/logging",
-			params.ConfigID,
-			params.Version)
-	}
+	path, pathArgs := getLoggingURI(params.ConfigID, params.Version, params.PolicyID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, path, pathArgs...).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateAdvancedSettingsLogging request: %w", err)
 	}
-	req.Header.Set("Content-Type", "application/json")
 
 	var result UpdateAdvancedSettingsLoggingResponse
-	resp, err := p.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update advanced settings logging request failed: %w", err)
 	}
@@ -230,28 +209,18 @@ func (p *appsec) RemoveAdvancedSettingsLogging(ctx context.Context, params Remov
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri string
-	if params.PolicyID != "" {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/logging",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/advanced-settings/logging",
-			params.ConfigID,
-			params.Version)
-	}
+	path, pathArgs := getLoggingURI(params.ConfigID, params.Version, params.PolicyID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, path, pathArgs...).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveAdvancedSettingsLogging request: %w", err)
 	}
-	req.Header.Set("Content-Type", "application/json")
 
 	var result RemoveAdvancedSettingsLoggingResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("remove advanced settings logging request failed: %w", err)
 	}
@@ -262,4 +231,11 @@ func (p *appsec) RemoveAdvancedSettingsLogging(ctx context.Context, params Remov
 	}
 
 	return &result, nil
+}
+
+func getLoggingURI(configID, configVersion int64, policyID string) (string, []any) {
+	if policyID != "" {
+		return "/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/logging", []any{configID, configVersion, policyID}
+	}
+	return "/appsec/v1/configs/%d/versions/%d/advanced-settings/logging", []any{configID, configVersion}
 }

@@ -396,15 +396,15 @@ func TestRequestBuilder_AddQueryParam(t *testing.T) {
 			queryParams: map[string][]string{"": {"value1"}},
 			expectErr:   fmt.Errorf("invalid query parameters: query parameter key cannot be empty"),
 		},
-		"expect error - GET request with empty query parameter value": {
-			path:        "/test/path",
-			queryParams: map[string][]string{"param1": {""}},
-			expectErr:   fmt.Errorf("invalid query parameters: 'param1' query parameter value cannot contain empty value"),
+		"GET request with empty query parameter value": {
+			path:         "/test/path",
+			queryParams:  map[string][]string{"param1": {""}},
+			expectedPath: "/test/path?param1=",
 		},
-		"expect error - GET request with empty query parameter value among non-empty values": {
-			path:        "/test/path",
-			queryParams: map[string][]string{"param1": {"value1", ""}},
-			expectErr:   fmt.Errorf("invalid query parameters: 'param1' query parameter value cannot contain empty value"),
+		"GET request with empty query parameter value among non-empty values": {
+			path:         "/test/path",
+			queryParams:  map[string][]string{"param1": {"value1", ""}},
+			expectedPath: "/test/path?param1=value1&param1=",
 		},
 	}
 
@@ -612,15 +612,15 @@ func TestRequestBuilder_AddQueryParams(t *testing.T) {
 			queryParams: map[string][]string{"": {"value1", "value2"}},
 			expectErr:   fmt.Errorf("invalid query parameters: query parameter key cannot be empty"),
 		},
-		"expect error - POST request with empty query parameter value": {
-			path:        "/test/path",
-			queryParams: map[string][]string{"param1": {"", ""}},
-			expectErr:   fmt.Errorf("invalid query parameters: 'param1' query parameter value cannot contain empty value"),
+		"POST request with empty query parameter values": {
+			path:         "/test/path",
+			queryParams:  map[string][]string{"param1": {"", ""}},
+			expectedPath: "/test/path?param1=&param1=",
 		},
-		"expect error - POST request with empty query parameter value among non-empty values": {
-			path:        "/test/path",
-			queryParams: map[string][]string{"param1": {"value1", ""}},
-			expectErr:   fmt.Errorf("invalid query parameters: 'param1' query parameter value cannot contain empty value"),
+		"POST request with empty query parameter value among non-empty values": {
+			path:         "/test/path",
+			queryParams:  map[string][]string{"param1": {"value1", ""}},
+			expectedPath: "/test/path?param1=value1&param1=",
 		},
 	}
 

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"reflect"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -318,12 +319,7 @@ func (a *appsec) GetCustomRule(ctx context.Context, params GetCustomRuleRequest)
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/custom-rules/%d",
-		params.ConfigID,
-		params.ID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/custom-rules/%d", params.ConfigID, params.ID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomRule request: %w", err)
 	}
@@ -350,12 +346,7 @@ func (a *appsec) GetCustomRules(ctx context.Context, params GetCustomRulesReques
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/custom-rules",
-		params.ConfigID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/custom-rules", params.ConfigID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomRules request: %w", err)
 	}
@@ -392,20 +383,16 @@ func (a *appsec) UpdateCustomRule(ctx context.Context, params UpdateCustomRuleRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/custom-rules/%d",
-		params.ConfigID,
-		params.ID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/custom-rules/%d", params.ConfigID, params.ID).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateCustomRule request: %w", err)
 	}
 
 	var result UpdateCustomRuleResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := a.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update custom rule request failed: %w", err)
 	}
@@ -426,19 +413,16 @@ func (a *appsec) CreateCustomRule(ctx context.Context, params CreateCustomRuleRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/custom-rules",
-		params.ConfigID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/custom-rules", params.ConfigID).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateCustomRule request: %w", err)
 	}
 
 	var result CreateCustomRuleResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := a.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("create custom rule request failed: %w", err)
 	}
@@ -460,8 +444,7 @@ func (a *appsec) RemoveCustomRule(ctx context.Context, params RemoveCustomRuleRe
 	}
 
 	var result RemoveCustomRuleResponse
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/custom-rules/%d", params.ConfigID, params.ID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/custom-rules/%d", params.ConfigID, params.ID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveCustomRule request: %w", err)
 	}
@@ -487,20 +470,16 @@ func (a *appsec) GetCustomRulesUsage(ctx context.Context, params GetCustomRulesU
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/custom-rules/usage",
-		params.ConfigID,
-		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/versions/%d/custom-rules/usage", params.ConfigID, params.Version).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.RequestBody).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomRulesUsageRequest request: %w", err)
 	}
 
 	var result GetCustomRulesUsageResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := a.Exec(req, &result, params.RequestBody)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("get custom rule usage request failed: %w", err)
 	}

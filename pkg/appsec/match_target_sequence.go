@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -83,14 +84,9 @@ func (p *appsec) GetMatchTargetSequence(ctx context.Context, params GetMatchTarg
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/match-targets/sequence?type=%s",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.Type,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/match-targets/sequence", params.ConfigID, params.ConfigVersion).
+		AddQueryParam("type", params.Type).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetMatchTargetSequence request: %w", err)
 	}
@@ -117,19 +113,15 @@ func (p *appsec) UpdateMatchTargetSequence(ctx context.Context, params UpdateMat
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/match-targets/sequence",
-		params.ConfigID,
-		params.ConfigVersion,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/match-targets/sequence", params.ConfigID, params.ConfigVersion).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateMatchTargetSequence request: %w", err)
 	}
 
 	var result UpdateMatchTargetSequenceResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update match target sequence request failed: %w", err)
 	}

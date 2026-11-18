@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -116,13 +117,7 @@ func (p *appsec) GetHostMoveValidation(ctx context.Context, params GetHostMoveVa
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/network/%s/host-move-validation",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.Network)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/network/%s/host-move-validation", params.ConfigID, params.ConfigVersion, params.Network).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create GetHostMoveValidation request: %s", ErrRequestCreation, err.Error())
 	}
@@ -149,18 +144,15 @@ func (p *appsec) CreateActivationsWithHostMove(ctx context.Context, params Creat
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/activations-with-host-move",
-		params.ConfigID,
-		params.ConfigVersion)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/versions/%d/activations-with-host-move", params.ConfigID, params.ConfigVersion).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create CreateActivationsWithHostMove request: %s", ErrRequestCreation, err.Error())
 	}
 
 	var result CreateActivationsWithHostMoveResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: create activations with host move request failed: %s", ErrAPICallFailure, err.Error())
 	}

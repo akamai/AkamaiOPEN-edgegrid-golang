@@ -6,10 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"reflect"
 	"time"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -817,18 +817,9 @@ func (p *appsec) GetExportConfiguration(ctx context.Context, params GetExportCon
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetExportConfiguration, ErrStructValidation, err)
 	}
 
-	uri, err := url.Parse(fmt.Sprintf("/appsec/v1/export/configs/%d/versions/%d", params.ConfigID, params.Version))
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse url: %s", err)
-	}
-
-	if params.Source != "" {
-		q := uri.Query()
-		q.Add("source", params.Source)
-		uri.RawQuery = q.Encode()
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/export/configs/%d/versions/%d", params.ConfigID, params.Version).
+		AddQueryParamIf("source", params.Source, params.Source != "").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetExportConfiguration request: %w", err)
 	}
