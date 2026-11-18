@@ -146,6 +146,8 @@
 
 
 
+* DNS
+  * Fixed `ParseRData` silently truncating the `HINFO` (`hardware`, `software`) and `RP` (`mailbox`, `txt`) fields when they contained whitespace. Double-quoted (`HINFO`) and backslash-escaped (`RP`) values are now kept intact.
 
 
 

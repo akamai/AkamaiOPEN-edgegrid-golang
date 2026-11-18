@@ -382,13 +382,48 @@ func resolveDSType(rData []string, fieldMap map[string]interface{}) {
 	}
 }
 
-func resolveHINFOType(rData []string, fieldMap map[string]interface{}) {
-	for _, rContent := range rData {
-		parts := strings.Split(rContent, " ")
-		fieldMap["hardware"] = parts[0]
-		fieldMap["software"] = parts[1]
-		break
+// splitRDataFields splits rdata on spaces and tabs that are neither inside double quotes nor escaped with a backslash.
+// Quotes and escape sequences are preserved in the returned fields.
+func splitRDataFields(s string) []string {
+	var fields []string
+	var cur strings.Builder
+	inQuote, escaped := false, false
+	for _, r := range s {
+		switch {
+		case escaped:
+			escaped = false
+			cur.WriteRune(r)
+		case r == '\\':
+			escaped = true
+			cur.WriteRune(r)
+		case r == '"':
+			inQuote = !inQuote
+			cur.WriteRune(r)
+		case (r == ' ' || r == '\t') && !inQuote:
+			if cur.Len() > 0 {
+				fields = append(fields, cur.String())
+				cur.Reset()
+			}
+		default:
+			cur.WriteRune(r)
+		}
 	}
+	if cur.Len() > 0 {
+		fields = append(fields, cur.String())
+	}
+	return fields
+}
+
+func resolveHINFOType(rData []string, fieldMap map[string]interface{}) {
+	if len(rData) == 0 {
+		return
+	}
+	parts := splitRDataFields(rData[0])
+	if len(parts) < 2 {
+		return
+	}
+	fieldMap["hardware"] = parts[0]
+	fieldMap["software"] = parts[1]
 }
 
 func resolveNAPTRType(rData []string, fieldMap map[string]interface{}) {
@@ -429,12 +464,15 @@ func resolveNSEC3PARAMType(rData []string, fieldMap map[string]interface{}) {
 }
 
 func resolveRPType(rData []string, fieldMap map[string]interface{}) {
-	for _, rContent := range rData {
-		parts := strings.Split(rContent, " ")
-		fieldMap["mailbox"] = parts[0]
-		fieldMap["txt"] = parts[1]
-		break
+	if len(rData) == 0 {
+		return
 	}
+	parts := splitRDataFields(rData[0])
+	if len(parts) < 2 {
+		return
+	}
+	fieldMap["mailbox"] = parts[0]
+	fieldMap["txt"] = parts[1]
 }
 
 func resolveRRSIGType(rData []string, fieldMap map[string]interface{}) {
