@@ -1,20 +1,18 @@
 package dns
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -276,47 +274,22 @@ var zoneStructMap = map[string]string{
 	"MultiProviderDNSSEC":   "multiProviderDnssec",
 	"ContractID":            "contractId"}
 
-// Util to convert struct to http request body, e.g. io.reader
-func convertStructToReqBody(srcStruct interface{}) (io.Reader, error) {
-	reqBody, err := json.Marshal(srcStruct)
-	if err != nil {
-		return nil, err
-	}
-	return bytes.NewBuffer(reqBody), nil
-}
-
 func (d *dns) ListZones(ctx context.Context, params ListZonesRequest) (*ZoneListResponse, error) {
 	logger := d.Log(ctx)
 	logger.Debug("ListZones")
 
-	getURL := "/config-dns/v2/zones"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones").
+		AddQueryParamIf("page", strconv.Itoa(params.Page), params.Page > 0).
+		AddQueryParamIf("pageSize", strconv.Itoa(params.PageSize), params.PageSize > 0).
+		AddQueryParamIf("search", params.Search, params.Search != "").
+		AddQueryParam("showAll", strconv.FormatBool(params.ShowAll)).
+		AddQueryParamIf("sortBy", params.SortBy, params.SortBy != "").
+		AddQueryParamIf("types", params.Types, params.Types != "").
+		AddQueryParamIf("contractIds", params.ContractIDs, params.ContractIDs != "").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create listzones request: %w", err)
 	}
-
-	q := req.URL.Query()
-	if params.Page > 0 {
-		q.Add("page", strconv.Itoa(params.Page))
-	}
-	if params.PageSize > 0 {
-		q.Add("pageSize", strconv.Itoa(params.PageSize))
-	}
-	if params.Search != "" {
-		q.Add("search", params.Search)
-	}
-	q.Add("showAll", strconv.FormatBool(params.ShowAll))
-	if params.SortBy != "" {
-		q.Add("sortBy", params.SortBy)
-	}
-	if params.Types != "" {
-		q.Add("types", params.Types)
-	}
-	if params.ContractIDs != "" {
-		q.Add("contractIds", params.ContractIDs)
-	}
-	req.URL.RawQuery = q.Encode()
 
 	var result ZoneListResponse
 	resp, err := d.Exec(req, &result)
@@ -340,8 +313,7 @@ func (d *dns) GetZone(ctx context.Context, params GetZoneRequest) (*GetZoneRespo
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetZone, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/%s", params.Zone).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetZone request: %w", err)
 	}
@@ -368,8 +340,7 @@ func (d *dns) GetChangeList(ctx context.Context, params GetChangeListRequest) (*
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetChangeList, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/changelists/%s", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/changelists/%s", params.Zone).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetChangeList request: %w", err)
 	}
@@ -396,12 +367,12 @@ func (d *dns) GetMasterZoneFile(ctx context.Context, params GetMasterZoneFileReq
 		return "", fmt.Errorf("%s: %w: %s", ErrGetMasterZoneFile, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s/zone-file", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/%s/zone-file", params.Zone).
+		AddHeader("Accept", "text/dns").
+		Build()
 	if err != nil {
 		return "", fmt.Errorf("failed to create GetMasterZoneFile request: %w", err)
 	}
-	req.Header.Add("Accept", "text/dns")
 
 	resp, err := d.Exec(req, nil)
 	if err != nil {
@@ -429,16 +400,15 @@ func (d *dns) PostMasterZoneFile(ctx context.Context, params PostMasterZoneFileR
 		return fmt.Errorf("%s: %w: %s", ErrPostMasterZoneFile, ErrStructValidation, err)
 	}
 
-	mtResp := ""
-	pmzfURL := fmt.Sprintf("/config-dns/v2/zones/%s/zone-file", params.Zone)
-	buf := bytes.NewReader([]byte(params.FileData))
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, pmzfURL, buf)
+	req, err := request.NewPost(ctx, "/config-dns/v2/zones/%s/zone-file", params.Zone).
+		AddHeader("Content-Type", "text/dns").
+		WithBody(strings.NewReader(params.FileData)).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create PostMasterZoneFile request: %w", err)
 	}
 
-	req.Header.Set("Content-Type", "text/dns")
-
+	mtResp := ""
 	resp, err := d.Exec(req, &mtResp)
 	if err != nil {
 		return fmt.Errorf("create PostMasterZoneFile failed: %w", err)
@@ -473,26 +443,17 @@ func (d *dns) CreateZone(ctx context.Context, params CreateZoneRequest) error {
 		return err
 	}
 
-	uri, err := url.Parse("/config-dns/v2/zones")
-	if err != nil {
-		return fmt.Errorf("%w: failed to parse uri: %s", ErrCreateZone, err)
-	}
-
-	q := uri.Query()
-	q.Add("contractId", params.ZoneQueryString.Contract)
-	if params.ZoneQueryString.Group != "" {
-		q.Add("gid", params.ZoneQueryString.Group)
-	}
-	uri.RawQuery = q.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri.String(), nil)
+	req, err := request.NewPost(ctx, "/config-dns/v2/zones").
+		AddQueryParamIf("contractId", params.ZoneQueryString.Contract, params.ZoneQueryString.Contract != "").
+		AddQueryParamIf("gid", params.ZoneQueryString.Group, params.ZoneQueryString.Group != "").
+		WithBody(filterZoneCreate(params.CreateZone)).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create zone create request: %w", err)
 	}
 
-	zoneMap := filterZoneCreate(params.CreateZone)
 	var zoneResponse ZoneResponse
-	resp, err := d.Exec(req, &zoneResponse, zoneMap)
+	resp, err := d.Exec(req, &zoneResponse)
 	if err != nil {
 		return fmt.Errorf("create zone request failed: %w", err)
 	}
@@ -533,13 +494,9 @@ func (d *dns) SaveChangeList(ctx context.Context, params SaveChangeListRequest) 
 		return fmt.Errorf("%s: %w: %s", ErrSaveChangeList, ErrStructValidation, err)
 	}
 
-	reqBody, err := convertStructToReqBody("")
-	if err != nil {
-		return fmt.Errorf("failed to generate request body: %w", err)
-	}
-
-	postURL := fmt.Sprintf("/config-dns/v2/changelists?zone=%s", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, postURL, reqBody)
+	req, err := request.NewPost(ctx, "/config-dns/v2/changelists").
+		AddQueryParam("zone", params.Zone).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create SaveChangeList request: %w", err)
 	}
@@ -574,13 +531,8 @@ func (d *dns) SubmitChangeList(ctx context.Context, params SubmitChangeListReque
 		return fmt.Errorf("%s: %w: %s", ErrSubmitChangeList, ErrStructValidation, err)
 	}
 
-	reqBody, err := convertStructToReqBody("")
-	if err != nil {
-		return fmt.Errorf("failed to generate request body: %w", err)
-	}
-
-	postURL := fmt.Sprintf("/config-dns/v2/changelists/%s/submit", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, postURL, reqBody)
+	req, err := request.NewPost(ctx, "/config-dns/v2/changelists/%s/submit", params.Zone).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create SubmitChangeList request: %w", err)
 	}
@@ -615,16 +567,15 @@ func (d *dns) UpdateZone(ctx context.Context, params UpdateZoneRequest) error {
 		return err
 	}
 
-	zoneMap := filterZoneCreate(params.CreateZone)
-
-	putURL := fmt.Sprintf("/config-dns/v2/zones/%s", params.CreateZone.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	req, err := request.NewPut(ctx, "/config-dns/v2/zones/%s", params.CreateZone.Zone).
+		WithBody(filterZoneCreate(params.CreateZone)).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create Get Update request: %w", err)
 	}
 
 	var result ZoneResponse
-	resp, err := d.Exec(req, &result, zoneMap)
+	resp, err := d.Exec(req, &result)
 	if err != nil {
 		return fmt.Errorf("zone update request failed: %w", err)
 	}
@@ -744,13 +695,15 @@ func (d *dns) GetZonesDNSSecStatus(ctx context.Context, params GetZonesDNSSecSta
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/config-dns/v2/zones/dns-sec-status", nil)
+	req, err := request.NewPost(ctx, "/config-dns/v2/zones/dns-sec-status").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetZonesDNSSecStatus request: %w", err)
 	}
 
 	var result GetZonesDNSSecStatusResponse
-	resp, err := d.Exec(req, &result, params)
+	resp, err := d.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("GetZonesDNSSecStatus request failed: %w", err)
 	}

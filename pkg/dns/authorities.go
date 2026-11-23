@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -66,9 +67,9 @@ func (d *dns) GetAuthorities(ctx context.Context, params GetAuthoritiesRequest) 
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetAuthorities, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/data/authorities?contractIds=%s", params.ContractIDs)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/data/authorities").
+		AddQueryParam("contractIds", params.ContractIDs).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create getauthorities request: %w", err)
 	}

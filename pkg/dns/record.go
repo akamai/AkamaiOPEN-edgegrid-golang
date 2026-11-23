@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -120,14 +121,9 @@ func (d *dns) CreateRecord(ctx context.Context, params CreateRecordRequest) erro
 		return fmt.Errorf("%s: %w: %s", ErrCreateRecord, ErrStructValidation, err)
 	}
 
-	reqBody, err := convertStructToReqBody(params.Record)
-	if err != nil {
-		return fmt.Errorf("failed to generate request body: %w", err)
-	}
-
-	postURL := fmt.Sprintf("/config-dns/v2/zones/%s/names/%s/types/%s", params.Zone,
-		params.Record.Name, params.Record.RecordType)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, postURL, reqBody)
+	req, err := request.NewPost(ctx, "/config-dns/v2/zones/%s/names/%s/types/%s", params.Zone, params.Record.Name, params.Record.RecordType).
+		WithBody(params.Record).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create CreateRecord request: %w", err)
 	}
@@ -165,14 +161,9 @@ func (d *dns) UpdateRecord(ctx context.Context, params UpdateRecordRequest) erro
 		return fmt.Errorf("%s: %w: %s", ErrUpdateRecord, ErrStructValidation, err)
 	}
 
-	reqBody, err := convertStructToReqBody(params.Record)
-	if err != nil {
-		return fmt.Errorf("failed to generate request body: %w", err)
-	}
-
-	putURL := fmt.Sprintf("/config-dns/v2/zones/%s/names/%s/types/%s", params.Zone,
-		params.Record.Name, params.Record.RecordType)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, reqBody)
+	req, err := request.NewPut(ctx, "/config-dns/v2/zones/%s/names/%s/types/%s", params.Zone, params.Record.Name, params.Record.RecordType).
+		WithBody(params.Record).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create UpdateRecord request: %w", err)
 	}
@@ -209,9 +200,8 @@ func (d *dns) DeleteRecord(ctx context.Context, params DeleteRecordRequest) erro
 		return fmt.Errorf("%s: %w: %s", ErrDeleteRecord, ErrStructValidation, err)
 	}
 
-	deleteURL := fmt.Sprintf("/config-dns/v2/zones/%s/names/%s/types/%s", params.Zone,
-		params.Name, params.RecordType)
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, deleteURL, nil)
+	req, err := request.NewDelete(ctx, "/config-dns/v2/zones/%s/names/%s/types/%s", params.Zone, params.Name, params.RecordType).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create DeleteRecord request: %w", err)
 	}

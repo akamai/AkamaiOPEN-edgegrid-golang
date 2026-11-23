@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -127,8 +128,8 @@ func (d *dns) GetRecord(ctx context.Context, params GetRecordRequest) (*GetRecor
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetRecord, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s/names/%s/types/%s", params.Zone, params.Name, params.RecordType)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/%s/names/%s/types/%s", params.Zone, params.Name, params.RecordType).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRecord request: %w", err)
 	}
@@ -155,8 +156,10 @@ func (d *dns) GetRecordList(ctx context.Context, params GetRecordListRequest) (*
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetRecordList, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s/recordsets?types=%s&showAll=true", params.Zone, params.RecordType)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/%s/recordsets", params.Zone).
+		AddQueryParam("types", params.RecordType).
+		AddQueryParam("showAll", "true").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRecordList request: %w", err)
 	}
