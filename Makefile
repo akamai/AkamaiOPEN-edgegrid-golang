@@ -2,11 +2,11 @@ MODULE   = $(shell $(GO) list -m)
 COMMIT_SHA=$(shell git rev-parse --short HEAD)
 VERSION ?= $(shell git describe --tags --always | grep '^v\d' || \
 			echo $(FILEVERSION)-$(COMMIT_SHA))
-BIN      = $(CURDIR)/bin
-GO      = go
+BIN     ?= $(CURDIR)/bin
+GO      ?= go
 GOMODTIDY = $(GO) mod tidy
 TIMEOUT = 15
-V = 0
+V ?= 0
 Q = $(if $(filter 1,$V),,@)
 M = $(shell echo ">")
 
@@ -35,8 +35,7 @@ GOJUNITREPORT = $(BIN)/go-junit-report
 $(BIN)/go-junit-report: PACKAGE=github.com/jstemmer/go-junit-report/v2@$(GO_JUNIT_REPORT_VERSION)
 
 GOLANGCILINT = $(BIN)/golangci-lint
-$(BIN)/golangci-lint: ; $(info $(M) Installing golangci-lint...) @
-	$Q curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(BIN) $(GOLANGCI_LINT_VERSION)
+$(BIN)/golangci-lint: PACKAGE=github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
 
 
 .PHONY: all
@@ -79,11 +78,15 @@ create-coverage-files: $(CURDIR)/test/coverage/profile.out | $(GOCOVER_COBERTURA
 
 .PHONY: lint
 lint: | $(GOLANGCILINT) ; $(info $(M) Running golangci-lint...) @
-	$Q $(BIN)/golangci-lint run
+	$Q $(BIN)/golangci-lint run --timeout=10m
 
 .PHONY: tidy
 tidy: ; $(info $(M) Running go mod tidy...) @
-	@$(GOMODTIDY)
+	$Q $(GOMODTIDY)
+
+.PHONY: tidy-check
+tidy-check: ; $(info $(M) Checking go.mod and go.sum are tidy...) @ ## Fail if go mod tidy would change go.mod or go.sum
+	$Q $(GOMODTIDY) -diff
 
 .PHONY: fmt
 fmt:  | $(GOIMPORTS); $(info $(M) Running goimports...) @ ## Run goimports on all source files
