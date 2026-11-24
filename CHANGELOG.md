@@ -150,7 +150,7 @@
         * [DeleteAccessRule](https://techdocs.akamai.com/eaa-api/reference/delete-access-control-rule): Deleted an access control rule.
 
 * IVM
-  * Added the `Environments` field to the `PolicySet` structure returned by the following methods (only for Delivery Usability):
+  * Added support for Delivery Usability - added the read-only `Environments` field in the `PolicySet` structure, returned by the following methods:
     * `CreatePolicySet`
     * `GetPolicySet`
     * `ListPolicySets`
