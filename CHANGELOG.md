@@ -174,6 +174,9 @@
 
 ### BUG FIXES:
 
+* Appsec
+  * Added `AIRuleIDCMD` (3001002) to `validAIRuleIDs` so `GetAIRuleAction` and `UpdateAIRuleAction` accept the AI-Detected CMD Injection rule without client-side validation failure.
+
 * DNS
   * Fixed an infinite loop in `ParseRData` when parsing `DNSKEY` and `DS` records whose public key is split into space-separated fragments.
 

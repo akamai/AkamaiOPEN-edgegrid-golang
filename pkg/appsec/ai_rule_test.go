@@ -397,6 +397,13 @@ func TestAppSec_GetAIRuleAction(t *testing.T) {
 				assert.Equal(t, "struct validation: RuleID: must be a valid value", err.Error())
 			},
 		},
+		"validate - 3001002 is a valid RuleID": {
+			params:           GetAIRuleActionRequest{ConfigID: 77653, Version: 25, PolicyID: "boBF_19288", RuleID: 3001002, RuleVersion: 1},
+			responseStatus:   http.StatusOK,
+			responseBody:     respData,
+			expectedPath:     "/appsec/v1/configs/77653/versions/25/security-policies/boBF_19288/ai-rules/3001002/versions/1/action",
+			expectedResponse: &result,
+		},
 		"validate - all missing": {
 			params: GetAIRuleActionRequest{},
 			withError: func(t *testing.T, err error) {
@@ -528,6 +535,18 @@ func TestAppSec_UpdateAIRuleAction(t *testing.T) {
 			withError: func(t *testing.T, err error) {
 				assert.Equal(t, "struct validation: RuleID: must be a valid value", err.Error())
 			},
+		},
+		"200 OK - rule 3001002 (CMD)": {
+			params: UpdateAIRuleActionRequest{
+				ConfigID: 77653, Version: 25, PolicyID: "boBF_19288",
+				RuleID: 3001002, RuleVersion: 1,
+				Body: UpdateAIRuleActionRequestBody{Action: "alert"},
+			},
+			responseStatus:      http.StatusOK,
+			responseBody:        `{"action":"alert"}`,
+			expectedPath:        "/appsec/v1/configs/77653/versions/25/security-policies/boBF_19288/ai-rules/3001002/versions/1/action",
+			expectedRequestBody: `{"action":"alert"}`,
+			expectedResponse:    &UpdateAIRuleActionResponse{Action: "alert"},
 		},
 		"validate - deny_custom action accepted": {
 			params: UpdateAIRuleActionRequest{
