@@ -205,6 +205,44 @@
 
 
 
+* DataStream
+
+  **Beta**
+
+  Added DataStream v4, `pkg/datastream/v4`, to support CDN streams. Use requires v4 API enablement and returns `HTTP 503` otherwise.
+    * Full CRUD for the stream methods, to include activation, deactivation, history, replacement, and stream fields.
+    * `StreamObjectProperty` and `StreamObjectEnvironment` include validation that applies the stream's body rules to its objects.
+    * `StreamDestinationDetails.Destination` returns the destination settings by type without secrets or settings that don't match the type's model. Does not support updates.
+    * `StreamDestinationDetails.Details` returns full API response and holds numbers as `json.Number` values so large integers keep exact values.
+    * `ErrNotFound` matches the API return for a stream that does not exist or was deleted for `GetStream`, `DeleteStream`, `ActivateStream`, `DeactivateStream`, `ReplaceStream`, `PatchStream`, and `ListActivationHistory`.
+    * `ErrDeliveryManagerStream` matches the error that the API returns for a stream with Delivery Manager.
+
+  **Updates**
+
+  Added support for multiple items in `pkg/datastream`.
+
+  * Three additional log types.
+
+    * `EDGEWORKERS`, (`LogTypeEdgeWorkers`), support for the stream methods, including the activation, deactivation, and history methods. The create and update methods ignore any details or properties sent as part of the declaration.
+    * `EDNS` and `GTM` log types (`LogTypeEDNS` and `LogTypeGTM`) support to the stream operations and `GetDatasetFields`.
+      * `EDNS` requires `DatasetFields` and DNS zones in `Zones`.
+      * `GTM` requires GTM properties in `GTMProperties`, a list of `PropertyName`, and
+      * Both require `DatasetFields` and leaving `Properties` empty.
+  * Latency profile flags, `EnableFasterLatency` and `EnableCompleteness`, to `StreamConfiguration` and `DetailedStreamVersion`.
+      * `CreateStream` and `UpdateStream` reject a flag set to `false`, both flags set together, or a flag for a log type other than `CDN` before sending the request.
+      * Use is only for accounts in the latency profile program.
+      * A stream's profile cannot be changed after creation.
+      * Omit both flags on update to retain it.
+  * `ErrNotFound`
+      * Matches the API return for a stream that does not exist or was deleted for `GetStream`, `DeleteStream`, `ActivateStream`, `DeactivateStream`, `UpdateStream` and `GetActivationHistory`.
+      * All other stream operations return a `404` for a resource not found.
+  * Errors returned now wrap their method errors, such as `ErrGetStream`, so `errors.Is` matches them when the API or the validation rejects a request.
+  * `ErrDeliveryManagerStream`, `ErrServerError`, and `ErrForbidden`.
+      * `ErrServerError` matches the errors with a `5xx` status code.
+      * `ErrForbidden` matches the errors with a `403` status code.
+  * `EnvironmentConfigsPresent` added to `DetailedStreamVersion` and `StreamDetails` so that `CDN` streams that monitor both propertyies and Delivery Manager environments is read with the v4 package instead.
+
+
 
 
 
@@ -235,6 +273,11 @@
 
 * Appsec
   * Added `AIRuleIDCMD` (3001002) to `validAIRuleIDs` so `GetAIRuleAction` and `UpdateAIRuleAction` accept the AI-Detected CMD Injection rule without client-side validation failure.
+
+* DataStream
+  * Fixed the errors of the `pkg/datastream` methods when request execution fails, such as when a connection is refused. They now wrap the execution error, so `errors.Is` and `errors.As` match it, and their message is unchanged.
+  * Fixed the validation of `DeliveryConfiguration.Delimiter` in the `CreateStream` and `UpdateStream` methods of the `pkg/datastream` package, which rejected `TAB` for the `STRUCTURED` format although the API accepts it. Added the `DelimiterTypeTab` constant. The `pkg/datastream/v4` package already accepted `tab`.
+
 
 * DNS
   * Fixed an infinite loop in `ParseRData` when parsing `DNSKEY` and `DS` records whose public key is split into space-separated fragments.
@@ -682,7 +725,7 @@
 
 ### BREAKING CHANGES:
 
-* Appsec 
+* Appsec
   * Refactored the `GetConfigurationVersionsResponse.VersionList` structure to use the named `EnvironmentStatus` type for the `Production` and `Staging` fields instead of inline anonymous structures.
 
 * DNS
@@ -703,7 +746,7 @@
 
 * PAPI
   * Added the `Authorization` field to the `CertStatusItem` structure.
-  
+
 * PAPI Domain Ownership Validation (Beta)
   * Defined constants for the `SYSTEM` and `MANUAL` validation methods.
 
@@ -723,7 +766,7 @@
   * Added support for a new Akamai Video Manager Cloudinary authentication method (`AVM_CLOUDINARY`).
 
 * PAPI Domain Ownership Validation (Beta)
-  * Made the `ValidationMethod` field required in the `ValidateDomain` method. 
+  * Made the `ValidationMethod` field required in the `ValidateDomain` method.
   * Changed the `ValidationMethod` field from a pointer to a value type in the `ValidateDomain` structure.
   * Added the `DomainOwnershipVerification` field to the `Hostname` structure. Details about the domain ownership are visible in the following method responses:
     * `GetPropertyVersionHostnames`
@@ -790,7 +833,7 @@
     * [ValidateDomains](https://techdocs.akamai.com/domain-validation/reference/post-validate-domains) - Immediately validates the domains using the DNS CNAME, DNS TXT, and HTTP methods.
     * [InvalidateDomain](https://techdocs.akamai.com/domain-validation/reference/post-invalidate-domain) - Invalidates the specified domain.
     * [InvalidateDomains](https://techdocs.akamai.com/domain-validation/reference/post-invalidate-domains) - Invalidates the specified domains.
-  
+
 * PAPI
   * Added new fields for the `Hostname` structure:
     * `CCMCertStatus`
@@ -1064,7 +1107,7 @@
   * Deprecated:
     * `DeleteDomain` – this method is now deprecated and may be removed in a future release.
 
-* IAM  
+* IAM
   * Added the `READ`, `CREDENTIAL-READ-ONLY` and `CREDENTIAL-READ-WRITE` values for the `API.AccessLevel` field.
 
 ## 10.1.0 (Mar 31, 2025)

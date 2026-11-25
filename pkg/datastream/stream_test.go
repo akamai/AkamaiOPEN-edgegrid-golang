@@ -617,6 +617,33 @@ func TestDs_GetStream(t *testing.T) {
 			},
 		},
 
+		"400 stream with Delivery Manager configurations": {
+			request:        GetStreamRequest{StreamID: 12, LogType: LogTypeCDN},
+			responseStatus: http.StatusBadRequest,
+			expectedPath:   "/datastream-config-api/v3/log/cdn/streams/12",
+			responseBody: `
+{
+	"type": "bad-request",
+	"title": "Bad Request",
+	"detail": "",
+	"instance": "82b67b97-d98d-4bee-ac1e-ef6eaf7cac82",
+	"statusCode": 400,
+	"errors": [
+		{
+			"type": "bad-request",
+			"title": "Bad Request",
+			"detail": "The selected stream contains delivery manager configurations. Please use the V4 API to manage your streams."
+		}
+	]
+}
+`,
+			withError: func(t *testing.T, err error) {
+				assert.True(t, errors.Is(err, ErrDeliveryManagerStream), "got: %s", err)
+				assert.True(t, errors.Is(err, ErrGetStream), "got: %s", err)
+				assert.False(t, errors.Is(err, ErrNotFound), "got: %s", err)
+			},
+		},
+
 		"200 OK without contractId and groupId": {
 			request: GetStreamRequest{
 				LogType:  LogTypeCDN,
@@ -1740,7 +1767,9 @@ func TestDs_CreateStream(t *testing.T) {
 				assert.Equal(t, http.MethodPost, r.Method)
 				if test.withError == nil && test.expectedBody != "" {
 					body, err := io.ReadAll(r.Body)
-					require.NoError(t, err)
+					if !assert.NoError(t, err) {
+						return
+					}
 					assert.JSONEq(t, test.expectedBody, string(body))
 				}
 				w.WriteHeader(test.responseStatus)
@@ -1749,7 +1778,9 @@ func TestDs_CreateStream(t *testing.T) {
 			}))
 			defer mockServer.Close()
 			client := mockAPIClient(t, mockServer)
-			result, err := client.CreateStream(context.Background(), test.request)
+			request := test.request
+			request.StreamConfiguration.Destination = copyDestination(request.StreamConfiguration.Destination)
+			result, err := client.CreateStream(context.Background(), request)
 			if test.withError != nil {
 				assert.True(t, errors.Is(err, test.withError), "want: %s; got: %s", test.withError, err)
 				if test.expectedErr != "" {
@@ -2482,7 +2513,9 @@ func TestDs_UpdateStream(t *testing.T) {
 				assert.Equal(t, http.MethodPut, r.Method)
 				if test.withError == nil && test.expectedBody != "" {
 					body, err := io.ReadAll(r.Body)
-					require.NoError(t, err)
+					if !assert.NoError(t, err) {
+						return
+					}
 					assert.JSONEq(t, test.expectedBody, string(body))
 				}
 				w.WriteHeader(test.responseStatus)
@@ -2491,7 +2524,9 @@ func TestDs_UpdateStream(t *testing.T) {
 			}))
 			defer mockServer.Close()
 			client := mockAPIClient(t, mockServer)
-			result, err := client.UpdateStream(context.Background(), test.request)
+			request := test.request
+			request.StreamConfiguration.Destination = copyDestination(request.StreamConfiguration.Destination)
+			result, err := client.UpdateStream(context.Background(), request)
 			if test.withError != nil {
 				assert.True(t, errors.Is(err, test.withError), "want: %s; got: %s", test.withError, err)
 				if test.expectedErr != "" {
@@ -2953,6 +2988,7 @@ func TestDs_Destinations(t *testing.T) {
 
 	request := CreateStreamRequest{
 		Activate: true,
+		LogType:  LogTypeCDN,
 		StreamConfiguration: StreamConfiguration{
 			DeliveryConfiguration: DeliveryConfiguration{
 				Delimiter:        DelimiterTypePtr(DelimiterTypeSpace),
@@ -2992,26 +3028,39 @@ func TestDs_Destinations(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			request.StreamConfiguration.Destination = test.destination
+			request := request
+			request.StreamConfiguration.Destination = copyDestination(test.destination)
 
-			mockServer := httptest.NewTLSServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-				var destinationMap map[string]interface{}
-				err := json.NewDecoder(r.Body).Decode(&destinationMap)
-				require.NoError(t, err)
-
-				var expectedMap interface{}
-				err = json.Unmarshal([]byte(test.expectedJSON), &expectedMap)
-				require.NoError(t, err)
-
-				res := reflect.DeepEqual(expectedMap, destinationMap["destination"])
-				assert.True(t, res)
+			var capture bodyCapture
+			mockServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				data, err := io.ReadAll(r.Body)
+				assert.NoError(t, err)
+				capture.record(t, data)
+				w.WriteHeader(http.StatusCreated)
+				_, err = w.Write([]byte(`{"streamId": 1, "streamName": "TestStream"}`))
+				assert.NoError(t, err)
 			}))
 			defer mockServer.Close()
 
-			client := mockAPIClient(t, mockServer)
-			_, _ = client.CreateStream(context.Background(), request)
+			result, err := mockAPIClient(t, mockServer).CreateStream(context.Background(), request)
+			require.NoError(t, err)
+			require.NotNil(t, result)
+			assert.Equal(t, int64(1), result.StreamID)
+			assertRequestField(t, capture.get(), "destination", test.expectedJSON)
 		})
 	}
+}
+
+// copyDestination returns a copy of the connector that a pointer destination points to. CreateStream and UpdateStream
+// set the destination type on the connector, so parallel subtests must not share it.
+func copyDestination(destination AbstractConnector) AbstractConnector {
+	v := reflect.ValueOf(destination)
+	if v.Kind() != reflect.Pointer || v.IsNil() {
+		return destination
+	}
+	c := reflect.New(v.Elem().Type())
+	c.Elem().Set(v.Elem())
+	return c.Interface().(AbstractConnector)
 }
 
 type mockConnector struct {
@@ -3074,7 +3123,7 @@ func TestDs_setDestinationTypes(t *testing.T) {
 	mockServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusCreated)
 		_, err := w.Write([]byte("{}"))
-		require.NoError(t, err)
+		assert.NoError(t, err)
 	}))
 	defer mockServer.Close()
 	client := mockAPIClient(t, mockServer)
@@ -3715,18 +3764,14 @@ func validCDNUpdateStreamRequest() UpdateStreamRequest {
 	}
 }
 
-// prepareAndValidateCreateStreamRequest sets the destination type, trims ContractID, then runs Validate.
+// prepareAndValidateCreateStreamRequest runs the request preparation and validation of CreateStream.
 func prepareAndValidateCreateStreamRequest(req CreateStreamRequest) error {
-	setDestinationType(&req.StreamConfiguration)
-	req.StreamConfiguration.ContractID = strings.TrimSpace(req.StreamConfiguration.ContractID)
-	return req.Validate()
+	return prepareCreateStreamRequest(&req)
 }
 
-// prepareAndValidateUpdateStreamRequest sets the destination type, trims ContractID, then runs Validate.
+// prepareAndValidateUpdateStreamRequest runs the request preparation and validation of UpdateStream.
 func prepareAndValidateUpdateStreamRequest(req UpdateStreamRequest) error {
-	setDestinationType(&req.StreamConfiguration)
-	req.StreamConfiguration.ContractID = strings.TrimSpace(req.StreamConfiguration.ContractID)
-	return req.Validate()
+	return prepareUpdateStreamRequest(&req)
 }
 
 func validAppSecCreateStreamRequest() CreateStreamRequest {

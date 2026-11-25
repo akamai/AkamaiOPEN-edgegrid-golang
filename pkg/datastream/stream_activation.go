@@ -38,7 +38,7 @@ type (
 func (r ActivateStreamRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
 		"streamId": validation.Validate(r.StreamID, validation.Required),
-		"LogType":  validation.Validate(r.LogType, validation.Required, validation.In(LogTypeCDN, LogTypeAppSec, LogTypeAnswerX)),
+		"LogType":  validation.Validate(r.LogType, validation.Required),
 	})
 }
 
@@ -46,7 +46,7 @@ func (r ActivateStreamRequest) Validate() error {
 func (r DeactivateStreamRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
 		"streamId": validation.Validate(r.StreamID, validation.Required),
-		"LogType":  validation.Validate(r.LogType, validation.Required, validation.In(LogTypeCDN, LogTypeAppSec, LogTypeAnswerX)),
+		"LogType":  validation.Validate(r.LogType, validation.Required),
 	})
 }
 
@@ -54,7 +54,7 @@ func (r DeactivateStreamRequest) Validate() error {
 func (r GetActivationHistoryRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
 		"streamId": validation.Validate(r.StreamID, validation.Required),
-		"LogType":  validation.Validate(r.LogType, validation.Required, validation.In(LogTypeCDN, LogTypeAppSec, LogTypeAnswerX)),
+		"LogType":  validation.Validate(r.LogType, validation.Required),
 	})
 }
 
@@ -63,7 +63,7 @@ func (d *ds) ActivateStream(ctx context.Context, params ActivateStreamRequest) (
 	logger.Debug("ActivateStream")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrActivateStream, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %s", ErrActivateStream, ErrStructValidation, err)
 	}
 
 	req, err := request.NewPost(ctx, "/datastream-config-api/v3/log/%s/streams/%d/activate", params.LogType.ToPathValue(), params.StreamID).Build()
@@ -74,12 +74,12 @@ func (d *ds) ActivateStream(ctx context.Context, params ActivateStreamRequest) (
 	var rval DetailedStreamVersion
 	resp, err := d.Exec(req, &rval)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrActivateStream, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrActivateStream, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrActivateStream, d.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrActivateStream, d.streamError(resp))
 	}
 
 	rval.LogType = params.LogType
@@ -91,7 +91,7 @@ func (d *ds) DeactivateStream(ctx context.Context, params DeactivateStreamReques
 	logger.Debug("DeactivateStream")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrDeactivateStream, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %s", ErrDeactivateStream, ErrStructValidation, err)
 	}
 
 	req, err := request.NewPost(ctx, "/datastream-config-api/v3/log/%s/streams/%d/deactivate", params.LogType.ToPathValue(), params.StreamID).Build()
@@ -102,12 +102,12 @@ func (d *ds) DeactivateStream(ctx context.Context, params DeactivateStreamReques
 	var rval DetailedStreamVersion
 	resp, err := d.Exec(req, &rval)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrDeactivateStream, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrDeactivateStream, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrDeactivateStream, d.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrDeactivateStream, d.streamError(resp))
 	}
 
 	rval.LogType = params.LogType
@@ -119,7 +119,7 @@ func (d *ds) GetActivationHistory(ctx context.Context, params GetActivationHisto
 	logger.Debug("GetActivationHistory")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetActivationHistory, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %s", ErrGetActivationHistory, ErrStructValidation, err)
 	}
 
 	req, err := request.NewGet(ctx, "/datastream-config-api/v3/log/%s/streams/%d/activation-history", params.LogType.ToPathValue(), params.StreamID).Build()
@@ -130,12 +130,12 @@ func (d *ds) GetActivationHistory(ctx context.Context, params GetActivationHisto
 	var rval []ActivationHistoryEntry
 	resp, err := d.Exec(req, &rval)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrGetActivationHistory, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrGetActivationHistory, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetActivationHistory, d.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetActivationHistory, d.streamError(resp))
 	}
 
 	return rval, nil
