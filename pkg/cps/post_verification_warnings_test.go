@@ -127,6 +127,7 @@ func TestAcknowledgePostVerificationWarnings(t *testing.T) {
 }`,
 			expectedPath: "/cps/v2/enrollments/1/changes/2/input/update/post-verification-warnings-ack",
 			withError: func(t *testing.T, err error) {
+				assert.ErrorIs(t, err, ErrAcknowledgePostVerificationWarnings)
 				want := &Error{
 					Type:       "internal_error",
 					Title:      "Internal Server Error",

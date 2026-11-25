@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -61,7 +61,7 @@ var (
 
 func (c *cps) GetChangeLetsEncryptChallenges(ctx context.Context, params GetChangeRequest) (*DVArray, error) {
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetChangeLetsEncryptChallenges, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetChangeLetsEncryptChallenges, ErrStructValidation, err)
 	}
 
 	var rval DVArray
@@ -69,29 +69,22 @@ func (c *cps) GetChangeLetsEncryptChallenges(ctx context.Context, params GetChan
 	logger := c.Log(ctx)
 	logger.Debug("GetChangeLetsEncryptChallenges")
 
-	uri, err := url.Parse(fmt.Sprintf(
-		"/cps/v2/enrollments/%d/changes/%d/input/info/lets-encrypt-challenges",
-		params.EnrollmentID,
-		params.ChangeID),
-	)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/changes/%d/input/info/lets-encrypt-challenges",
+		params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.dv-challenges.v2+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrGetChangeLetsEncryptChallenges, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetChangeLetsEncryptChallenges, err)
 	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetChangeLetsEncryptChallenges, err)
-	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.dv-challenges.v2+json")
 
 	resp, err := c.Exec(req, &rval)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrGetChangeLetsEncryptChallenges, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrGetChangeLetsEncryptChallenges, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetChangeLetsEncryptChallenges, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetChangeLetsEncryptChallenges, c.Error(resp))
 	}
 
 	return &rval, nil
@@ -99,34 +92,30 @@ func (c *cps) GetChangeLetsEncryptChallenges(ctx context.Context, params GetChan
 
 func (c *cps) AcknowledgeDVChallenges(ctx context.Context, params AcknowledgementRequest) error {
 	if err := params.Validate(); err != nil {
-		return fmt.Errorf("%s: %w: %s", ErrAcknowledgeLetsEncryptChallenges, ErrStructValidation, err)
+		return fmt.Errorf("%w: %w: %w", ErrAcknowledgeLetsEncryptChallenges, ErrStructValidation, err)
 	}
 
 	logger := c.Log(ctx)
 	logger.Debug("AcknowledgeDVVhallenges")
 
-	uri, err := url.Parse(fmt.Sprintf(
-		"/cps/v2/enrollments/%d/changes/%d/input/update/lets-encrypt-challenges-completed",
-		params.EnrollmentID, params.ChangeID))
+	req, err := request.NewPost(ctx, "/cps/v2/enrollments/%d/changes/%d/input/update/lets-encrypt-challenges-completed",
+		params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.change-id.v1+json").
+		AddHeader("Content-Type", "application/vnd.akamai.cps.acknowledgement.v1+json; charset=utf-8").
+		WithBody(params.Acknowledgement).
+		Build()
 	if err != nil {
-		return fmt.Errorf("%w: parsing URL: %s", ErrAcknowledgeLetsEncryptChallenges, err)
+		return fmt.Errorf("%w: failed to create request: %w", ErrAcknowledgeLetsEncryptChallenges, err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri.String(), nil)
+	resp, err := c.Exec(req, nil)
 	if err != nil {
-		return fmt.Errorf("%w: failed to create request: %s", ErrAcknowledgeLetsEncryptChallenges, err)
-	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.change-id.v1+json")
-	req.Header.Set("Content-Type", "application/vnd.akamai.cps.acknowledgement.v1+json; charset=utf-8")
-
-	resp, err := c.Exec(req, nil, params.Acknowledgement)
-	if err != nil {
-		return fmt.Errorf("%w: request failed: %s", ErrAcknowledgeLetsEncryptChallenges, err)
+		return fmt.Errorf("%w: request failed: %w", ErrAcknowledgeLetsEncryptChallenges, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusAccepted && resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s: %w", ErrAcknowledgeLetsEncryptChallenges, c.Error(resp))
+		return fmt.Errorf("%w: %w", ErrAcknowledgeLetsEncryptChallenges, c.Error(resp))
 	}
 
 	return nil

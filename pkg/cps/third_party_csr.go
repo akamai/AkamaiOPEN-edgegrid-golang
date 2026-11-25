@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -79,27 +80,26 @@ func (c *cps) GetChangeThirdPartyCSR(ctx context.Context, params GetChangeReques
 	c.Log(ctx).Debug("GetChangeThirdPartyCSR")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetChangeThirdPartyCSR, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetChangeThirdPartyCSR, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d/changes/%d/input/info/third-party-csr",
-		params.EnrollmentID, params.ChangeID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/changes/%d/input/info/third-party-csr",
+		params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.csr.v2+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetChangeThirdPartyCSR, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetChangeThirdPartyCSR, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.csr.v2+json")
 
 	var result ThirdPartyCSRResponse
 	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrGetChangeThirdPartyCSR, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrGetChangeThirdPartyCSR, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetChangeThirdPartyCSR, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetChangeThirdPartyCSR, c.Error(resp))
 	}
 
 	return &result, nil
@@ -109,27 +109,27 @@ func (c *cps) UploadThirdPartyCertAndTrustChain(ctx context.Context, params Uplo
 	c.Log(ctx).Debug("UploadThirdPartyCertAndTrustChain")
 
 	if err := params.Validate(); err != nil {
-		return fmt.Errorf("%s: %w: %s", ErrUploadThirdPartyCertAndTrustChain, ErrStructValidation, err)
+		return fmt.Errorf("%w: %w: %w", ErrUploadThirdPartyCertAndTrustChain, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d/changes/%d/input/update/third-party-cert-and-trust-chain",
-		params.EnrollmentID, params.ChangeID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/cps/v2/enrollments/%d/changes/%d/input/update/third-party-cert-and-trust-chain",
+		params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.change-id.v1+json").
+		AddHeader("Content-Type", "application/vnd.akamai.cps.certificate-and-trust-chain.v2+json; charset=utf-8").
+		WithBody(params.Certificates).
+		Build()
 	if err != nil {
-		return fmt.Errorf("%w: failed to create request: %s", ErrUploadThirdPartyCertAndTrustChain, err)
+		return fmt.Errorf("%w: failed to create request: %w", ErrUploadThirdPartyCertAndTrustChain, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.change-id.v1+json")
-	req.Header.Set("Content-Type", "application/vnd.akamai.cps.certificate-and-trust-chain.v2+json; charset=utf-8")
 
-	resp, err := c.Exec(req, nil, params.Certificates)
+	resp, err := c.Exec(req, nil)
 	if err != nil {
-		return fmt.Errorf("%w: request failed: %s", ErrUploadThirdPartyCertAndTrustChain, err)
+		return fmt.Errorf("%w: request failed: %w", ErrUploadThirdPartyCertAndTrustChain, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s: %w", ErrUploadThirdPartyCertAndTrustChain, c.Error(resp))
+		return fmt.Errorf("%w: %w", ErrUploadThirdPartyCertAndTrustChain, c.Error(resp))
 	}
 
 	return nil

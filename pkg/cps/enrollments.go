@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -315,30 +315,30 @@ var (
 
 func (c *cps) ListEnrollments(ctx context.Context, params ListEnrollmentsRequest) (*ListEnrollmentsResponse, error) {
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrListEnrollments, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrListEnrollments, ErrStructValidation, err)
 	}
 
 	logger := c.Log(ctx)
 	logger.Debug("ListEnrollments")
 
-	uri := fmt.Sprintf("/cps/v2/enrollments?contractId=%s", params.ContractID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments").
+		AddQueryParam("contractId", params.ContractID).
+		AddHeader("Accept", "application/vnd.akamai.cps.enrollments.v11+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrListEnrollments, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrListEnrollments, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.enrollments.v11+json")
 
 	var result ListEnrollmentsResponse
 
 	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrListEnrollments, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrListEnrollments, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrListEnrollments, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrListEnrollments, c.Error(resp))
 	}
 
 	return &result, nil
@@ -346,30 +346,29 @@ func (c *cps) ListEnrollments(ctx context.Context, params ListEnrollmentsRequest
 
 func (c *cps) GetEnrollment(ctx context.Context, params GetEnrollmentRequest) (*GetEnrollmentResponse, error) {
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetEnrollment, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetEnrollment, ErrStructValidation, err)
 	}
 
 	logger := c.Log(ctx)
 	logger.Debug("GetEnrollment")
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d", params.EnrollmentID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d", params.EnrollmentID).
+		AddHeader("Accept", "application/vnd.akamai.cps.enrollment.v11+json").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetEnrollment, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.enrollment.v11+json")
 
 	var result GetEnrollmentResponse
 
 	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrGetEnrollment, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrGetEnrollment, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetEnrollment, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetEnrollment, c.Error(resp))
 	}
 
 	return &result, nil
@@ -377,48 +376,39 @@ func (c *cps) GetEnrollment(ctx context.Context, params GetEnrollmentRequest) (*
 
 func (c *cps) CreateEnrollment(ctx context.Context, params CreateEnrollmentRequest) (*CreateEnrollmentResponse, error) {
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrCreateEnrollment, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrCreateEnrollment, ErrStructValidation, err)
 	}
 
 	logger := c.Log(ctx)
 	logger.Debug("CreateEnrollment")
 
-	uri, err := url.Parse(fmt.Sprintf("/cps/v2/enrollments?contractId=%s", params.ContractID))
+	req, err := request.NewPost(ctx, "/cps/v2/enrollments").
+		AddQueryParam("contractId", params.ContractID).
+		AddQueryParamIf("deploy-not-after", params.DeployNotAfter, params.DeployNotAfter != "").
+		AddQueryParamIf("deploy-not-before", params.DeployNotBefore, params.DeployNotBefore != "").
+		AddQueryParamIf("allow-duplicate-cn", "true", params.AllowDuplicateCN).
+		AddHeader("Accept", "application/vnd.akamai.cps.enrollment-status.v1+json").
+		AddHeader("Content-Type", "application/vnd.akamai.cps.enrollment.v11+json; charset=utf-8").
+		WithBody(params.EnrollmentRequestBody).
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: parsing URL: %s", ErrCreateEnrollment, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrCreateEnrollment, err)
 	}
-	query := uri.Query()
-	if params.DeployNotAfter != "" {
-		query.Add("deploy-not-after", params.DeployNotAfter)
-	}
-	if params.DeployNotBefore != "" {
-		query.Add("deploy-not-before", params.DeployNotBefore)
-	}
-	if params.AllowDuplicateCN {
-		query.Add("allow-duplicate-cn", "true")
-	}
-	uri.RawQuery = query.Encode()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri.String(), nil)
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrCreateEnrollment, err)
-	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.enrollment-status.v1+json")
-	req.Header.Set("Content-Type", "application/vnd.akamai.cps.enrollment.v11+json; charset=utf-8")
 
 	var result CreateEnrollmentResponse
 
-	resp, err := c.Exec(req, &result, params.EnrollmentRequestBody)
+	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrCreateEnrollment, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrCreateEnrollment, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusAccepted {
-		return nil, fmt.Errorf("%s: %w", ErrCreateEnrollment, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrCreateEnrollment, c.Error(resp))
 	}
 	id, err := GetIDFromLocation(result.Enrollment)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrCreateEnrollment, ErrInvalidLocation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrCreateEnrollment, ErrInvalidLocation, err)
 	}
 	result.ID = id
 
@@ -427,58 +417,49 @@ func (c *cps) CreateEnrollment(ctx context.Context, params CreateEnrollmentReque
 
 func (c *cps) UpdateEnrollment(ctx context.Context, params UpdateEnrollmentRequest) (*UpdateEnrollmentResponse, error) {
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrCreateEnrollment, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrUpdateEnrollment, ErrStructValidation, err)
 	}
 
 	logger := c.Log(ctx)
 	logger.Debug("UpdateEnrollment")
 
-	uri, err := url.Parse(fmt.Sprintf("/cps/v2/enrollments/%d", params.EnrollmentID))
+	req, err := request.NewPut(ctx, "/cps/v2/enrollments/%d", params.EnrollmentID).
+		AddQueryParamFunc("allow-cancel-pending-changes", func() string {
+			return strconv.FormatBool(*params.AllowCancelPendingChanges)
+		}, params.AllowCancelPendingChanges != nil).
+		AddQueryParamFunc("allow-staging-bypass", func() string {
+			return strconv.FormatBool(*params.AllowStagingBypass)
+		}, params.AllowStagingBypass != nil).
+		AddQueryParamIf("deploy-not-after", params.DeployNotAfter, params.DeployNotAfter != "").
+		AddQueryParamIf("deploy-not-before", params.DeployNotBefore, params.DeployNotBefore != "").
+		AddQueryParamFunc("force-renewal", func() string {
+			return strconv.FormatBool(*params.ForceRenewal)
+		}, params.ForceRenewal != nil).
+		AddQueryParamFunc("renewal-date-check-override", func() string {
+			return strconv.FormatBool(*params.RenewalDateCheckOverride)
+		}, params.RenewalDateCheckOverride != nil).
+		AddHeader("Accept", "application/vnd.akamai.cps.enrollment-status.v1+json").
+		AddHeader("Content-Type", "application/vnd.akamai.cps.enrollment.v11+json; charset=utf-8").
+		WithBody(params.EnrollmentRequestBody).
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: parsing URL: %s", ErrUpdateEnrollment, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrUpdateEnrollment, err)
 	}
-	query := uri.Query()
-	if params.AllowCancelPendingChanges != nil {
-		query.Add("allow-cancel-pending-changes", strconv.FormatBool(*params.AllowCancelPendingChanges))
-	}
-	if params.AllowStagingBypass != nil {
-		query.Add("allow-staging-bypass", strconv.FormatBool(*params.AllowStagingBypass))
-	}
-	if params.DeployNotAfter != "" {
-		query.Add("deploy-not-after", params.DeployNotAfter)
-	}
-	if params.DeployNotBefore != "" {
-		query.Add("deploy-not-before", params.DeployNotBefore)
-	}
-	if params.ForceRenewal != nil {
-		query.Add("force-renewal", strconv.FormatBool(*params.ForceRenewal))
-	}
-	if params.RenewalDateCheckOverride != nil {
-		query.Add("renewal-date-check-override", strconv.FormatBool(*params.RenewalDateCheckOverride))
-	}
-
-	uri.RawQuery = query.Encode()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri.String(), nil)
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrUpdateEnrollment, err)
-	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.enrollment-status.v1+json")
-	req.Header.Set("Content-Type", "application/vnd.akamai.cps.enrollment.v11+json; charset=utf-8")
 
 	var result UpdateEnrollmentResponse
 
-	resp, err := c.Exec(req, &result, params.EnrollmentRequestBody)
+	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrUpdateEnrollment, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrUpdateEnrollment, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusAccepted && resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrUpdateEnrollment, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrUpdateEnrollment, c.Error(resp))
 	}
 	id, err := GetIDFromLocation(result.Enrollment)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrCreateEnrollment, ErrInvalidLocation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrUpdateEnrollment, ErrInvalidLocation, err)
 	}
 	result.ID = id
 
@@ -487,44 +468,34 @@ func (c *cps) UpdateEnrollment(ctx context.Context, params UpdateEnrollmentReque
 
 func (c *cps) RemoveEnrollment(ctx context.Context, params RemoveEnrollmentRequest) (*RemoveEnrollmentResponse, error) {
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrRemoveEnrollment, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrRemoveEnrollment, ErrStructValidation, err)
 	}
 
 	logger := c.Log(ctx)
 	logger.Debug("RemoveEnrollment")
 
-	uri, err := url.Parse(fmt.Sprintf("/cps/v2/enrollments/%d", params.EnrollmentID))
+	req, err := request.NewDelete(ctx, "/cps/v2/enrollments/%d", params.EnrollmentID).
+		AddQueryParamFunc("allow-cancel-pending-changes", func() string {
+			return strconv.FormatBool(*params.AllowCancelPendingChanges)
+		}, params.AllowCancelPendingChanges != nil).
+		AddQueryParamIf("deploy-not-after", params.DeployNotAfter, params.DeployNotAfter != "").
+		AddQueryParamIf("deploy-not-before", params.DeployNotBefore, params.DeployNotBefore != "").
+		AddHeader("Accept", "application/vnd.akamai.cps.enrollment-status.v1+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: parsing URL: %s", ErrRemoveEnrollment, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrRemoveEnrollment, err)
 	}
-	query := uri.Query()
-	if params.AllowCancelPendingChanges != nil {
-		query.Add("allow-cancel-pending-changes", strconv.FormatBool(*params.AllowCancelPendingChanges))
-	}
-	if params.DeployNotAfter != "" {
-		query.Add("deploy-not-after", params.DeployNotAfter)
-	}
-	if params.DeployNotBefore != "" {
-		query.Add("deploy-not-before", params.DeployNotBefore)
-	}
-
-	uri.RawQuery = query.Encode()
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri.String(), nil)
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrRemoveEnrollment, err)
-	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.enrollment-status.v1+json")
 
 	var result RemoveEnrollmentResponse
 
 	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrRemoveEnrollment, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrRemoveEnrollment, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusAccepted && resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrRemoveEnrollment, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrRemoveEnrollment, c.Error(resp))
 	}
 
 	return &result, nil
