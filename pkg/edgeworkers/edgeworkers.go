@@ -242,13 +242,13 @@ type (
 
 		// ListEnvironments retrieves all environments where an EdgeWorker is attached.
 		//
-		// Note: The public techdocs link is not live yet and will be added once available.
+		// See: https://techdocs.akamai.com/edgeworkers/reference/get-environments
 		ListEnvironments(context.Context, ListEnvironmentsRequest) (*ListEnvironmentsResponse, error)
 
 		// ListEdgeWorkerLocationsForEnvironment lists all locations in rulesets where an EdgeWorker
 		// is configured within a specific environment version.
 		//
-		// Note: The public techdocs link is not live yet and will be added once available.
+		// See: https://techdocs.akamai.com/edgeworkers/reference/get-environment-edgeworker-locations
 		ListEdgeWorkerLocationsForEnvironment(context.Context, ListEdgeWorkerLocationsForEnvironmentRequest) (*ListEdgeWorkerLocationsForEnvironmentResponse, error)
 
 		// Properties

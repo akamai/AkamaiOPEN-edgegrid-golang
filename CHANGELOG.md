@@ -1,36 +1,13 @@
 # RELEASE NOTES
 
-## X.X.X (X X, X)
-
-### BREAKING CHANGES:
-
-* mTLS Keystore
-  * [`ListClientCertificates`](https://techdocs.akamai.com/mtls-origin-keystore/reference/get-client-certs) was updated to accept `ListClientCertificatesRequest`.
-    Existing callers that don't need version summaries should pass `mtlskeystore.ListClientCertificatesRequest{}`.
-  * `ListClientCertificatesResponse.Certificates` now contains `ListClientCertificatesResponseItem` values instead of `Certificate` values.
-    The list-specific response item embeds `Certificate` and exposes the list-only `AssociationsCount`, `PropertiesCount`, and `Versions` fields.
-
-
-
-
-
-
-
+## 15.1.0 (Nov 30, 2026)
 
 ### FEATURES/ENHANCEMENTS:
 
-* mTLS Keystore
-  * Added support for Delivery Manager environments and certificate version associations in [`ListClientCertificateVersions`](https://techdocs.akamai.com/mtls-origin-keystore/reference/get-client-cert-versions).
-  * Extended `ListClientCertificateVersionsRequest` with the `IncludeAssociations` field and `ClientCertificateVersion` with the `Associations` field, which uses the new `CertificateVersionAssociations` and `DeliveryManagerEnvironment` types. 
-    When both `IncludeAssociations` and `IncludeAssociatedProperties` are true, the API returns associations in the `Associations` field; use `IncludeAssociatedProperties` alone to receive the legacy `AssociatedProperties` field.
-  * Extended `DeliveryManagerEnvironment` with the `WorkspaceDisplayName` and `EnvironmentDisplayName` fields.
-  * Extended [`ListClientCertificates`](https://techdocs.akamai.com/mtls-origin-keystore/reference/get-client-certs) with `ListClientCertificatesRequest.IncludeVersions` and `ListClientCertificatesResponseItem.Versions`.
-    `ListClientCertificatesResponseItem` also exposes association and legacy property usage counts.
-    When enabled, `Versions` contains `ClientCertificateVersionSummary` values with association and property usage counts, expiry dates, and version numbers.
+* General 
+  * Updated various dependencies.
 
-
-
-* Appsec
+* Appsec (Beta)
   * Added Behavioral DDoS (BDE) Profiles API:
     * `ListBehavioralDDoSProfiles`
     * `GetBehavioralDDoSProfile`
@@ -41,175 +18,81 @@
     * `ListBehavioralDDoSActions`
     * `GetBehavioralDDoSAction`
     * `UpdateBehavioralDDoSAction`
-  * (Beta) Added Client-Side Protection Rules API:
+  * Added Client-Side Protection Rules API:
     * `CreateClientSideProtectionRule`
     * `ListClientSideProtectionRules`
     * `UpdateClientSideProtectionRule`
     * `DeleteClientSideProtectionRule`
-  * (Beta) Added Clientside Protection Configuration API:
+  * Added Clientside Protection Configuration API:
     * `GetClientsideProtectionConfiguration`
     * `UpdateClientsideProtectionConfiguration`
-  * Added to `UpdateReputationProfileResponse` the following fields: `context`, `threshold`, `sharedIpHandling`, `condition`, `enabled`.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  * Added the following fields to `UpdateReputationProfileResponse`: `context`, `threshold`, `sharedIpHandling`, `condition`, and `enabled`.
 
 * Cloud Access
-    * Deprecated `LookupProperties` in favor of `GetAccessKeyVersionAssociations`.
-    * Added `GetAccessKeyVersionAssociations` method that returns unified usage associations for a specific access key version, covering both Property Manager properties and Delivery Manager environments.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-* Edgeworkers
-  * Added `ListEnvironments` and `ListEdgeWorkerLocationsForEnvironment` methods.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  * Added `GetAccessKeyVersionAssociations` method that returns unified usage associations for a specific access key version, covering both Property Manager properties and Delivery Manager environments.
 
 * EAA (Beta)
-    * Added support for the Enterprise Application Access methods:
-      * POPs
-        * [ListPops](https://techdocs.akamai.com/eaa-api/reference/get-pops): Retrieved POPs.
-      * App Categories
-        * [ListAppCategories](https://techdocs.akamai.com/eaa-api/reference/get-app-categories): Retrieved app categories.
-      * App Bundles
-        * [ListAppBundles](https://techdocs.akamai.com/eaa-api/reference/get-appbundles): Retrieved app bundles.
-      * Applications
-        * [CreateApplication](https://techdocs.akamai.com/eaa-api/reference/post-app): Created an application.
-        * [ListApplications](https://techdocs.akamai.com/eaa-api/reference/get-apps): Retrieved applications.
-        * [GetApplication](https://techdocs.akamai.com/eaa-api/reference/get-app): Retrieved an application by UUID.
-        * [ListAppIDPMembership](https://techdocs.akamai.com/eaa-api/reference/get-app-idp-membership): Retrieved application IDP membership.
-        * [ListAppDirectoryMembership](https://techdocs.akamai.com/eaa-api/reference/get-idp-directories-membership): Retrieved application directory membership.
-        * [ListAppGroupMembership](https://techdocs.akamai.com/eaa-api/reference/get-groups-per-app): Retrieved application group membership.
-        * [ListAppAgents](https://techdocs.akamai.com/eaa-api/reference/get-app-connectors): Retrieved agents assigned to an application.
-        * [UpdateApplication](https://techdocs.akamai.com/eaa-api/reference/put-app): Updated an application.
-        * [UpdateG2O](https://techdocs.akamai.com/eaa-api/reference/post-app-g2o): Enabled or refreshed G2O state for an application.
-        * [DeployApplication](https://techdocs.akamai.com/eaa-api/reference/post-app-deploy): Deployed an application.
-        * [RevokeApplication](https://techdocs.akamai.com/eaa-api/reference/post-app-revoke): Removed the configuration of a deployed application from deployment.
-        * [DeleteApplication](https://techdocs.akamai.com/eaa-api/reference/delete-app): Deleted an application.
-        * [AssignAgents](https://techdocs.akamai.com/eaa-api/reference/post-app-connectors): Assigned agents to an application.
-        * [UnAssignAgents](https://techdocs.akamai.com/eaa-api/reference/post-app-connectors): Unassigned agents from an application.
-      * Connectors
-        * [CreateConnector](https://techdocs.akamai.com/eaa-api/reference/post-connector): Created a connector.
-        * [ListConnectors](https://techdocs.akamai.com/eaa-api/reference/get-connectors): Retrieved connectors.
-        * [GetConnector](https://techdocs.akamai.com/eaa-api/reference/get-connector): Retrieved a connector by UUID.
-        * [UpdateConnector](https://techdocs.akamai.com/eaa-api/reference/put-connector): Updated a connector.
-        * [DeleteConnector](https://techdocs.akamai.com/eaa-api/reference/delete-connector): Deleted a connector.
-        * [ApproveConnector](https://techdocs.akamai.com/eaa-api/reference/post-connector-approve): Approved a connector.
-      * Identity Providers (IDP)
-        * [ListIDPs](https://techdocs.akamai.com/eaa-api/reference/get-idps): Retrieved identity providers.
-        * [ListIDPDirectories](https://techdocs.akamai.com/eaa-api/reference/get-idp-directories): Retrieved IDP directories.
-        * [AssignAppIDP](https://techdocs.akamai.com/eaa-api/reference/post-app-idp): Assigned an IDP to an application.
-        * [BulkUnAssignAppIDP](https://techdocs.akamai.com/eaa-api/reference/post-app-idp): Unassigned IDPs from an application.
-        * [AssignIDPDirectory](https://techdocs.akamai.com/eaa-api/reference/post-app-directory): Assigned a directory to an application.
-        * [AssignIDPDirectoryGroups](https://techdocs.akamai.com/eaa-api/reference/post-assign-app-groups): Assigned selected groups from a directory to an application.
-      * Certificates
-        * [CreateCertificate](https://techdocs.akamai.com/eaa-api/reference/post-certificate): Created a certificate.
-        * [ListCertificates](https://techdocs.akamai.com/eaa-api/reference/get-certificates): Retrieved certificates.
-        * [ListThinCertificates](https://techdocs.akamai.com/eaa-api/reference/get-certificates-thin): Retrieved all certificates (thin list).
-        * [GetCertificate](https://techdocs.akamai.com/eaa-api/reference/get-certificate): Retrieved a certificate by UUID.
-        * [DeleteCertificate](https://techdocs.akamai.com/eaa-api/reference/delete-certificate): Deleted a certificate by UUID.
-        * [UpdateCertificate](https://techdocs.akamai.com/eaa-api/reference/put-certificate): Updated a certificate by UUID.
-        * [DeployCertificate](https://techdocs.akamai.com/eaa-api/reference/post-certificate-deploy): Deployed a certificate.
-      * Registration Tokens
-        * [CreateRegistrationToken](https://techdocs.akamai.com/eaa-api/reference/post-registration-token): Created a registration token.
-        * [ListRegistrationTokens](https://techdocs.akamai.com/eaa-api/reference/get-registration-tokens): Retrieved registration tokens.
-        * [DeleteRegistrationTokenByUUID](https://techdocs.akamai.com/eaa-api/reference/delete-registration-token): Deleted a registration token by UUID.
-      * Access Control / Services
-        * [CreateAccessRule](https://techdocs.akamai.com/eaa-api/reference/post-access-control-rule): Created an access control rule.
-        * [GetACLService](https://techdocs.akamai.com/eaa-api/reference/get-app-services): Retrieved ACL service for an application.
-        * [ListAccessControlRules](https://techdocs.akamai.com/eaa-api/reference/get-access-control-rules): Retrieved access control rules.
-        * [ModifyAccessRule](https://techdocs.akamai.com/eaa-api/reference/put-access-control-rule): Modified an access control rule.
-        * [ModifyRule](https://techdocs.akamai.com/eaa-api/reference/put-rule): Modified a rule.
-        * [DeleteAccessRule](https://techdocs.akamai.com/eaa-api/reference/delete-access-control-rule): Deleted an access control rule.
+  * Added support for the Enterprise Application Access methods:
+    * POPs
+      * [ListPops](https://techdocs.akamai.com/eaa-api/reference/get-pops): Retrieves POPs.
+    * App Categories
+      * [ListAppCategories](https://techdocs.akamai.com/eaa-api/reference/get-app-categories): Retrieves app categories.
+    * App Bundles
+      * [ListAppBundles](https://techdocs.akamai.com/eaa-api/reference/get-appbundles): Retrieves app bundles.
+    * Applications
+      * [CreateApplication](https://techdocs.akamai.com/eaa-api/reference/post-app): Creates an application.
+      * [ListApplications](https://techdocs.akamai.com/eaa-api/reference/get-apps): Retrieves applications.
+      * [GetApplication](https://techdocs.akamai.com/eaa-api/reference/get-app): Retrieves an application by UUID.
+      * [ListAppIDPMembership](https://techdocs.akamai.com/eaa-api/reference/get-app-idp-membership): Retrieves application IDP membership.
+      * [ListAppDirectoryMembership](https://techdocs.akamai.com/eaa-api/reference/get-idp-directories-membership): Retrieves application directory membership.
+      * [ListAppGroupMembership](https://techdocs.akamai.com/eaa-api/reference/get-groups-per-app): Retrieves application group membership.
+      * [ListAppAgents](https://techdocs.akamai.com/eaa-api/reference/get-app-connectors): Retrieves agents assigned to an application.
+      * [UpdateApplication](https://techdocs.akamai.com/eaa-api/reference/put-app): Updates an application.
+      * [UpdateG2O](https://techdocs.akamai.com/eaa-api/reference/post-app-g2o): Enables or refreshes G2O state for an application.
+      * [DeployApplication](https://techdocs.akamai.com/eaa-api/reference/post-app-deploy): Deploys an application.
+      * [RevokeApplication](https://techdocs.akamai.com/eaa-api/reference/post-app-revoke): Removes the configuration of a deployed application from deployment.
+      * [DeleteApplication](https://techdocs.akamai.com/eaa-api/reference/delete-app): Deletes an application.
+      * [AssignAgents](https://techdocs.akamai.com/eaa-api/reference/post-app-connectors): Assigns agents to an application.
+      * [UnAssignAgents](https://techdocs.akamai.com/eaa-api/reference/post-app-connectors): Unassigns agents from an application.
+    * Connectors
+      * [CreateConnector](https://techdocs.akamai.com/eaa-api/reference/post-connector): Creates a connector.
+      * [ListConnectors](https://techdocs.akamai.com/eaa-api/reference/get-connectors): Retrieves connectors.
+      * [GetConnector](https://techdocs.akamai.com/eaa-api/reference/get-connector): Retrieves a connector by UUID.
+      * [UpdateConnector](https://techdocs.akamai.com/eaa-api/reference/put-connector): Updates a connector.
+      * [DeleteConnector](https://techdocs.akamai.com/eaa-api/reference/delete-connector): Deletes a connector.
+      * [ApproveConnector](https://techdocs.akamai.com/eaa-api/reference/post-connector-approve): Approves a connector.
+    * Identity Providers (IDP)
+      * [ListIDPs](https://techdocs.akamai.com/eaa-api/reference/get-idps): Retrieves identity providers.
+      * [ListIDPDirectories](https://techdocs.akamai.com/eaa-api/reference/get-idp-directories): Retrieves IDP directories.
+      * [AssignAppIDP](https://techdocs.akamai.com/eaa-api/reference/post-app-idp): Assigns an IDP to an application.
+      * [BulkUnAssignAppIDP](https://techdocs.akamai.com/eaa-api/reference/post-app-idp): Unassigns IDPs from an application.
+      * [AssignIDPDirectory](https://techdocs.akamai.com/eaa-api/reference/post-app-directory): Assigns a directory to an application.
+      * [AssignIDPDirectoryGroups](https://techdocs.akamai.com/eaa-api/reference/post-assign-app-groups): Assigns selected groups from a directory to an application.
+    * Certificates
+      * [CreateCertificate](https://techdocs.akamai.com/eaa-api/reference/post-certificate): Creates a certificate.
+      * [ListCertificates](https://techdocs.akamai.com/eaa-api/reference/get-certificates): Retrieves certificates.
+      * [ListThinCertificates](https://techdocs.akamai.com/eaa-api/reference/get-certificates-thin): Retrieves all certificates (thin list).
+      * [GetCertificate](https://techdocs.akamai.com/eaa-api/reference/get-certificate): Retrieves a certificate by UUID.
+      * [DeleteCertificate](https://techdocs.akamai.com/eaa-api/reference/delete-certificate): Deletes a certificate by UUID.
+      * [UpdateCertificate](https://techdocs.akamai.com/eaa-api/reference/put-certificate): Updates a certificate by UUID.
+      * [DeployCertificate](https://techdocs.akamai.com/eaa-api/reference/post-certificate-deploy): Deploys a certificate.
+    * Registration Tokens
+      * [CreateRegistrationToken](https://techdocs.akamai.com/eaa-api/reference/post-registration-token): Creates a registration token.
+      * [ListRegistrationTokens](https://techdocs.akamai.com/eaa-api/reference/get-registration-tokens): Retrieves registration tokens.
+      * [DeleteRegistrationTokenByUUID](https://techdocs.akamai.com/eaa-api/reference/delete-registration-token): Deletes a registration token by UUID.
+    * Access Control / Services
+      * [CreateAccessRule](https://techdocs.akamai.com/eaa-api/reference/post-access-control-rule): Creates an access control rule.
+      * [GetACLService](https://techdocs.akamai.com/eaa-api/reference/get-app-services): Retrieves ACL service for an application.
+      * [ListAccessControlRules](https://techdocs.akamai.com/eaa-api/reference/get-access-control-rules): Retrieves access control rules.
+      * [ModifyAccessRule](https://techdocs.akamai.com/eaa-api/reference/put-access-control-rule): Modifies an access control rule.
+      * [ModifyRule](https://techdocs.akamai.com/eaa-api/reference/put-rule): Modifies a rule.
+      * [DeleteAccessRule](https://techdocs.akamai.com/eaa-api/reference/delete-access-control-rule): Deletes an access control rule.
 
-* IVM
-  * Added support for Delivery Usability - added the read-only `Environments` field in the `PolicySet` structure, returned by the following methods:
-    * `CreatePolicySet`
-    * `GetPolicySet`
-    * `ListPolicySets`
-    * `UpdatePolicySet`
+* Edgeworkers
+  * Added [`ListEnvironments`](https://techdocs.akamai.com/edgeworkers/reference/get-environments) and [`ListEdgeWorkerLocationsForEnvironment`](https://techdocs.akamai.com/edgeworkers/reference/get-environment-edgeworker-locations) methods.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-* DataStream
-
-  **Beta**
-
-  Added DataStream v4, `pkg/datastream/v4`, to support CDN streams. Use requires v4 API enablement and returns `HTTP 503` otherwise.
+* DataStream (Beta)
+  * Added DataStream v4, `pkg/datastream/v4`, to support CDN streams. Use requires v4 API enablement and returns `HTTP 503` otherwise.
     * Full CRUD for the stream methods, to include activation, deactivation, history, replacement, and stream fields.
     * `StreamObjectProperty` and `StreamObjectEnvironment` include validation that applies the stream's body rules to its objects.
     * `StreamDestinationDetails.Destination` returns the destination settings by type without secrets or settings that don't match the type's model. Does not support updates.
@@ -217,57 +100,43 @@
     * `ErrNotFound` matches the API return for a stream that does not exist or was deleted for `GetStream`, `DeleteStream`, `ActivateStream`, `DeactivateStream`, `ReplaceStream`, `PatchStream`, and `ListActivationHistory`.
     * `ErrDeliveryManagerStream` matches the error that the API returns for a stream with Delivery Manager.
 
-  **Updates**
-
-  Added support for multiple items in `pkg/datastream`.
-
-  * Three additional log types.
-
-    * `EDGEWORKERS`, (`LogTypeEdgeWorkers`), support for the stream methods, including the activation, deactivation, and history methods. The create and update methods ignore any details or properties sent as part of the declaration.
-    * `EDNS` and `GTM` log types (`LogTypeEDNS` and `LogTypeGTM`) support to the stream operations and `GetDatasetFields`.
-      * `EDNS` requires `DatasetFields` and DNS zones in `Zones`.
-      * `GTM` requires GTM properties in `GTMProperties`, a list of `PropertyName`, and
-      * Both require `DatasetFields` and leaving `Properties` empty.
-  * Latency profile flags, `EnableFasterLatency` and `EnableCompleteness`, to `StreamConfiguration` and `DetailedStreamVersion`.
+* DataStream
+  * Added support for multiple items in `pkg/datastream`.
+    * Three additional log types.
+      * `EDGEWORKERS`, (`LogTypeEdgeWorkers`), support for the stream methods, including the activation, deactivation, and history methods. The create and update methods ignore any details or properties sent as part of the declaration.
+      * `EDNS` and `GTM` log types (`LogTypeEDNS` and `LogTypeGTM`) support to the stream operations and `GetDatasetFields`.
+        * `EDNS` requires `DatasetFields` and DNS zones in `Zones`.
+        * `GTM` requires GTM properties in `GTMProperties`, a list of `PropertyName`, and
+        * Both require `DatasetFields` and leaving `Properties` empty.
+    * Latency profile flags, `EnableFasterLatency` and `EnableCompleteness`, to `StreamConfiguration` and `DetailedStreamVersion`.
       * `CreateStream` and `UpdateStream` reject a flag set to `false`, both flags set together, or a flag for a log type other than `CDN` before sending the request.
       * Use is only for accounts in the latency profile program.
       * A stream's profile cannot be changed after creation.
       * Omit both flags on update to retain it.
-  * `ErrNotFound`
+    * `ErrNotFound`
       * Matches the API return for a stream that does not exist or was deleted for `GetStream`, `DeleteStream`, `ActivateStream`, `DeactivateStream`, `UpdateStream` and `GetActivationHistory`.
       * All other stream operations return a `404` for a resource not found.
-  * Errors returned now wrap their method errors, such as `ErrGetStream`, so `errors.Is` matches them when the API or the validation rejects a request.
-  * `ErrDeliveryManagerStream`, `ErrServerError`, and `ErrForbidden`.
+    * Errors returned now wrap their method errors, such as `ErrGetStream`, so `errors.Is` matches them when the API or the validation rejects a request.
+    * `ErrDeliveryManagerStream`, `ErrServerError`, and `ErrForbidden`.
       * `ErrServerError` matches the errors with a `5xx` status code.
       * `ErrForbidden` matches the errors with a `403` status code.
-  * `EnvironmentConfigsPresent` added to `DetailedStreamVersion` and `StreamDetails` so that `CDN` streams that monitor both propertyies and Delivery Manager environments is read with the v4 package instead.
+    * `EnvironmentConfigsPresent` added to `DetailedStreamVersion` and `StreamDetails` so that `CDN` streams that monitor both propertyies and Delivery Manager environments is read with the v4 package instead.
 
+* IVM
+  * Added the read-only `Environments` field to the `PolicySet` structure to support Delivery Usability. The field is returned by the following methods:
+    * `CreatePolicySet`
+    * `GetPolicySet`
+    * `ListPolicySets`
+    * `UpdatePolicySet`
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+* mTLS Keystore
+  * Added support for Delivery Manager environments and certificate version associations in [`ListClientCertificateVersions`](https://techdocs.akamai.com/mtls-origin-keystore/reference/get-client-cert-versions).
+  * Extended `ListClientCertificateVersionsRequest` with the `IncludeAssociations` field and `ClientCertificateVersion` with the `Associations` field, which uses the new `CertificateVersionAssociations` and `DeliveryManagerEnvironment` types. 
+    When both `IncludeAssociations` and `IncludeAssociatedProperties` are true, the API returns associations in the `Associations` field; use `IncludeAssociatedProperties` alone to receive the legacy `AssociatedProperties` field.
+  * Extended `DeliveryManagerEnvironment` with the `WorkspaceDisplayName` and `EnvironmentDisplayName` fields.
+  * Extended [`ListClientCertificates`](https://techdocs.akamai.com/mtls-origin-keystore/reference/get-client-certs) with `ListClientCertificatesRequest.IncludeVersions` and `ListClientCertificatesResponseItem.Versions`.
+    `ListClientCertificatesResponseItem` also exposes association and legacy property usage counts.
+    When enabled, `Versions` contains `ClientCertificateVersionSummary` values with association and property usage counts, expiry dates, and version numbers.
 
 ### BUG FIXES:
 
@@ -278,62 +147,14 @@
   * Fixed the errors of the `pkg/datastream` methods when request execution fails, such as when a connection is refused. They now wrap the execution error, so `errors.Is` and `errors.As` match it, and their message is unchanged.
   * Fixed the validation of `DeliveryConfiguration.Delimiter` in the `CreateStream` and `UpdateStream` methods of the `pkg/datastream` package, which rejected `TAB` for the `STRUCTURED` format although the API accepts it. Added the `DelimiterTypeTab` constant. The `pkg/datastream/v4` package already accepted `tab`.
 
-
 * DNS
   * Fixed an infinite loop in `ParseRData` when parsing `DNSKEY` and `DS` records whose public key is split into space-separated fragments.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-* DNS
   * Fixed `ParseRData` silently truncating the `HINFO` (`hardware`, `software`) and `RP` (`mailbox`, `txt`) fields when they contained whitespace. Double-quoted (`HINFO`) and backslash-escaped (`RP`) values are now kept intact.
 
+### DEPRECATIONS:
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+* Cloud Access
+  * Deprecated `LookupProperties` in favor of `GetAccessKeyVersionAssociations`.
 
 ## 15.0.0 (Nov 2, 2026)
 
