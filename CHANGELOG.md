@@ -1,6 +1,6 @@
 # RELEASE NOTES
 
-## 15.1.0 (Nov 30, 2026)
+## 15.1.0 (Dec 1, 2026)
 
 ### FEATURES/ENHANCEMENTS:
 
