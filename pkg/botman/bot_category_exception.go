@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -63,14 +64,12 @@ func (b *botman) GetBotCategoryException(ctx context.Context, params GetBotCateg
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/transactional-endpoints/bot-protection-exceptions",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetBotCategoryException request: %w", err)
 	}
@@ -97,20 +96,18 @@ func (b *botman) UpdateBotCategoryException(ctx context.Context, params UpdateBo
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/transactional-endpoints/bot-protection-exceptions",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateBotCategoryException request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateBotCategoryException request failed: %w", err)
 	}

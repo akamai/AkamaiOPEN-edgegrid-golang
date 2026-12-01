@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -127,8 +128,8 @@ func (d *dns) GetRecord(ctx context.Context, params GetRecordRequest) (*GetRecor
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetRecord, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s/names/%s/types/%s", params.Zone, params.Name, params.RecordType)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/%s/names/%s/types/%s", params.Zone, params.Name, params.RecordType).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRecord request: %w", err)
 	}
@@ -155,8 +156,10 @@ func (d *dns) GetRecordList(ctx context.Context, params GetRecordListRequest) (*
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetRecordList, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s/recordsets?types=%s&showAll=true", params.Zone, params.RecordType)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/%s/recordsets", params.Zone).
+		AddQueryParam("types", params.RecordType).
+		AddQueryParam("showAll", "true").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRecordList request: %w", err)
 	}
@@ -349,15 +352,8 @@ func resolveDNSKEYType(rData []string, fieldMap map[string]interface{}) {
 		fieldMap["flags"], _ = strconv.Atoi(parts[0])
 		fieldMap["protocol"], _ = strconv.Atoi(parts[1])
 		fieldMap["algorithm"], _ = strconv.Atoi(parts[2])
-		key := parts[3]
 		// key can have whitespace
-		if len(parts) > 4 {
-			i := 4
-			for i < len(parts) {
-				key += " " + parts[i]
-			}
-		}
-		fieldMap["key"] = key
+		fieldMap["key"] = strings.Join(parts[3:], " ")
 	}
 }
 
@@ -384,25 +380,53 @@ func resolveDSType(rData []string, fieldMap map[string]interface{}) {
 		fieldMap["keytag"], _ = strconv.Atoi(parts[0])
 		fieldMap["digest_type"], _ = strconv.Atoi(parts[2])
 		fieldMap["algorithm"], _ = strconv.Atoi(parts[1])
-		dig := parts[3]
 		// digest can have whitespace
-		if len(parts) > 4 {
-			i := 4
-			for i < len(parts) {
-				dig += " " + parts[i]
-			}
-		}
-		fieldMap["digest"] = dig
+		fieldMap["digest"] = strings.Join(parts[3:], " ")
 	}
 }
 
-func resolveHINFOType(rData []string, fieldMap map[string]interface{}) {
-	for _, rContent := range rData {
-		parts := strings.Split(rContent, " ")
-		fieldMap["hardware"] = parts[0]
-		fieldMap["software"] = parts[1]
-		break
+// splitRDataFields splits rdata on spaces and tabs that are neither inside double quotes nor escaped with a backslash.
+// Quotes and escape sequences are preserved in the returned fields.
+func splitRDataFields(s string) []string {
+	var fields []string
+	var cur strings.Builder
+	inQuote, escaped := false, false
+	for _, r := range s {
+		switch {
+		case escaped:
+			escaped = false
+			cur.WriteRune(r)
+		case r == '\\':
+			escaped = true
+			cur.WriteRune(r)
+		case r == '"':
+			inQuote = !inQuote
+			cur.WriteRune(r)
+		case (r == ' ' || r == '\t') && !inQuote:
+			if cur.Len() > 0 {
+				fields = append(fields, cur.String())
+				cur.Reset()
+			}
+		default:
+			cur.WriteRune(r)
+		}
 	}
+	if cur.Len() > 0 {
+		fields = append(fields, cur.String())
+	}
+	return fields
+}
+
+func resolveHINFOType(rData []string, fieldMap map[string]interface{}) {
+	if len(rData) == 0 {
+		return
+	}
+	parts := splitRDataFields(rData[0])
+	if len(parts) < 2 {
+		return
+	}
+	fieldMap["hardware"] = parts[0]
+	fieldMap["software"] = parts[1]
 }
 
 func resolveNAPTRType(rData []string, fieldMap map[string]interface{}) {
@@ -443,12 +467,15 @@ func resolveNSEC3PARAMType(rData []string, fieldMap map[string]interface{}) {
 }
 
 func resolveRPType(rData []string, fieldMap map[string]interface{}) {
-	for _, rContent := range rData {
-		parts := strings.Split(rContent, " ")
-		fieldMap["mailbox"] = parts[0]
-		fieldMap["txt"] = parts[1]
-		break
+	if len(rData) == 0 {
+		return
 	}
+	parts := splitRDataFields(rData[0])
+	if len(parts) < 2 {
+		return
+	}
+	fieldMap["mailbox"] = parts[0]
+	fieldMap["txt"] = parts[1]
 }
 
 func resolveRRSIGType(rData []string, fieldMap map[string]interface{}) {

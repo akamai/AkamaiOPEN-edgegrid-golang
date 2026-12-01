@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -39,12 +40,7 @@ func (p *appsec) GetFailoverHostnames(ctx context.Context, params GetFailoverHos
 	logger := p.Log(ctx)
 	logger.Debug("GetFailoverHostnames")
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/failover-hostnames",
-		params.ConfigID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/failover-hostnames", params.ConfigID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetFailoverHostnames request: %w", err)
 	}

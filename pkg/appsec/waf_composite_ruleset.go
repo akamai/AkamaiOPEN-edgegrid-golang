@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -162,13 +163,7 @@ func (p *appsec) GetWAFCompositeRuleset(ctx context.Context, params GetWAFCompos
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/web-application-firewall/ruleset",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/web-application-firewall/ruleset", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetWAFCompositeRuleset request: %w", err)
 	}
@@ -195,21 +190,16 @@ func (p *appsec) UpdateWAFCompositeRuleset(ctx context.Context, params UpdateWAF
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/web-application-firewall/ruleset",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPatch, uri, nil)
+	req, err := request.NewPatch(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/web-application-firewall/ruleset", params.ConfigID, params.Version, params.PolicyID).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateWAFCompositeRuleset request: %w", err)
 	}
 
 	var result CompositeRulesetResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update WAF composite ruleset request failed: %w", err)
 	}

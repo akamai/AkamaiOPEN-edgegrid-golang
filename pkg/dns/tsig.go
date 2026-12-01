@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"reflect"
-	"strings"
+	"strconv"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -198,62 +198,21 @@ func (bulk *TSIGKeyBulkPost) Validate() error {
 	}.Filter()
 }
 
-func constructTSIGQueryString(tsigQueryString *TSIGQueryString) string {
-	queryString := ""
-	qsElems := reflect.ValueOf(tsigQueryString).Elem()
-	for i := 0; i < qsElems.NumField(); i++ {
-		varName := qsElems.Type().Field(i).Name
-		varValue := qsElems.Field(i).Interface()
-		keyVal := fmt.Sprint(varValue)
-		switch varName {
-		case "ContractIDs":
-			contractList := ""
-			for j, id := range varValue.([]string) {
-				contractList += id
-				if j < len(varValue.([]string))-1 {
-					contractList += "%2C"
-				}
-			}
-			if len(varValue.([]string)) > 0 {
-				queryString += "contractIds=" + contractList
-			}
-		case "SortBy":
-			sortByList := ""
-			for j, sb := range varValue.([]string) {
-				sortByList += sb
-				if j < len(varValue.([]string))-1 {
-					sortByList += "%2C"
-				}
-			}
-			if len(varValue.([]string)) > 0 {
-				queryString += "sortBy=" + sortByList
-			}
-		case "Search":
-			if keyVal != "" {
-				queryString += "search=" + keyVal
-			}
-		case "GID":
-			if varValue.(int64) != 0 {
-				queryString += "gid=" + keyVal
-			}
-		}
-		if i < qsElems.NumField()-1 {
-			queryString += "&"
-		}
-	}
-	queryString = strings.TrimRight(queryString, "&")
-	if len(queryString) > 0 {
-		return "?" + queryString
-	}
-	return ""
-}
-
 func (d *dns) ListTSIGKeys(ctx context.Context, params ListTSIGKeysRequest) (*ListTSIGKeysResponse, error) {
 	logger := d.Log(ctx)
 	logger.Debug("ListTSIGKeys")
 
-	getURL := fmt.Sprintf("/config-dns/v2/keys%s", constructTSIGQueryString(params.TsigQuery))
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	builder := request.NewGet(ctx, "/config-dns/v2/keys")
+	if q := params.TsigQuery; q != nil {
+		builder.
+			UseCommaSeparatedQuery().
+			AddQueryParams("contractIds", q.ContractIDs).
+			AddQueryParamIf("search", q.Search, q.Search != "").
+			AddQueryParams("sortBy", q.SortBy).
+			AddQueryParamIf("gid", strconv.FormatInt(q.GID, 10), q.GID != 0)
+	}
+
+	req, err := builder.Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create ListTsigKeyss request: %w", err)
 	}
@@ -280,13 +239,9 @@ func (d *dns) GetTSIGKeyZones(ctx context.Context, params GetTSIGKeyZonesRequest
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetTSIGKeyZones, ErrStructValidation, err)
 	}
 
-	reqBody, err := convertStructToReqBody(params.TsigKey)
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate request body: %w", err)
-	}
-
-	postURL := "/config-dns/v2/keys/used-by"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, postURL, reqBody)
+	req, err := request.NewPost(ctx, "/config-dns/v2/keys/used-by").
+		WithBody(params.TsigKey).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetTsigKeyZones request: %w", err)
 	}
@@ -313,8 +268,7 @@ func (d *dns) GetTSIGKeyAliases(ctx context.Context, params GetTSIGKeyAliasesReq
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetTSIGKeyAliases, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s/key/used-by", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/%s/key/used-by", params.Zone).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetTsigKeyAliases request: %w", err)
 	}
@@ -341,13 +295,9 @@ func (d *dns) UpdateTSIGKeyBulk(ctx context.Context, params UpdateTSIGKeyBulkReq
 		return fmt.Errorf("%s: %w: %s", ErrUpdateTSIGKeyBulk, ErrStructValidation, err)
 	}
 
-	reqBody, err := convertStructToReqBody(params.TSIGKeyBulk)
-	if err != nil {
-		return fmt.Errorf("failed to generate request body: %w", err)
-	}
-
-	postURL := "/config-dns/v2/keys/bulk-update"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, postURL, reqBody)
+	req, err := request.NewPost(ctx, "/config-dns/v2/keys/bulk-update").
+		WithBody(params.TSIGKeyBulk).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create TsigKeyBulkUpdate request: %w", err)
 	}
@@ -373,8 +323,7 @@ func (d *dns) GetTSIGKey(ctx context.Context, params GetTSIGKeyRequest) (*GetTSI
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetTSIGKey, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s/key", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/%s/key", params.Zone).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetTsigKey request: %w", err)
 	}
@@ -401,8 +350,7 @@ func (d *dns) DeleteTSIGKey(ctx context.Context, params DeleteTSIGKeyRequest) er
 		return fmt.Errorf("%s: %w: %s", ErrDeleteTSIGKey, ErrStructValidation, err)
 	}
 
-	delURL := fmt.Sprintf("/config-dns/v2/zones/%s/key", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, delURL, nil)
+	req, err := request.NewDelete(ctx, "/config-dns/v2/zones/%s/key", params.Zone).Build()
 	if err != nil {
 		return fmt.Errorf("failed to create DeleteTsigKey request: %w", err)
 	}
@@ -428,13 +376,9 @@ func (d *dns) UpdateTSIGKey(ctx context.Context, params UpdateTSIGKeyRequest) er
 		return fmt.Errorf("%s: %w: %s", ErrUpdateTSIGKey, ErrStructValidation, err)
 	}
 
-	reqBody, err := convertStructToReqBody(params.TsigKey)
-	if err != nil {
-		return fmt.Errorf("failed to generate request body: %w", err)
-	}
-
-	putURL := fmt.Sprintf("/config-dns/v2/zones/%s/key", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, reqBody)
+	req, err := request.NewPut(ctx, "/config-dns/v2/zones/%s/key", params.Zone).
+		WithBody(params.TsigKey).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create UpdateTsigKey request: %w", err)
 	}

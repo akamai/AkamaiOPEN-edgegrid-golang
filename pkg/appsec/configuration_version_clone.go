@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -89,12 +90,7 @@ func (p *appsec) GetConfigurationVersionClone(ctx context.Context, params GetCon
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d",
-		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d", params.ConfigID, params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetConfigurationVersionClone request: %w", err)
 	}
@@ -121,15 +117,15 @@ func (p *appsec) CreateConfigurationVersionClone(ctx context.Context, params Cre
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions", params.ConfigID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/versions", params.ConfigID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateConfigurationVersionClone request: %w", err)
 	}
 
 	var result CreateConfigurationVersionCloneResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("create configuration version clone request failed: %w", err)
 	}
@@ -150,8 +146,7 @@ func (p *appsec) RemoveConfigurationVersionClone(ctx context.Context, params Rem
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d", params.ConfigID, params.Version)
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d", params.ConfigID, params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveConfigurationVersionClone request: %w", err)
 	}

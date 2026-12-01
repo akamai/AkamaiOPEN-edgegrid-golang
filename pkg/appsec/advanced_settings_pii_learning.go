@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -71,12 +72,7 @@ func (p *appsec) GetAdvancedSettingsPIILearning(ctx context.Context, params GetA
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/advanced-settings/pii-learning",
-		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/advanced-settings/pii-learning", params.ConfigID, params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", ErrRequestCreation, err.Error())
 	}
@@ -103,23 +99,19 @@ func (p *appsec) UpdateAdvancedSettingsPIILearning(ctx context.Context, params U
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/advanced-settings/pii-learning",
-		params.ConfigID,
-		params.Version)
+	type requestBody struct {
+		EnablePIILearning bool `json:"enablePiiLearning"`
+	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/advanced-settings/pii-learning", params.ConfigID, params.Version).
+		WithBody(requestBody{EnablePIILearning: params.EnablePIILearning}).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", ErrRequestCreation, err.Error())
 	}
 
 	var result AdvancedSettingsPIILearningResponse
-	type requestBody struct {
-		EnablePIILearning bool `json:"enablePiiLearning"`
-	}
-	resp, err := p.Exec(req, &result, requestBody{
-		EnablePIILearning: params.EnablePIILearning,
-	})
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s", ErrAPICallFailure, err.Error())
 	}

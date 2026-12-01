@@ -166,6 +166,7 @@ func TestAcknowledgeDVChallenges(t *testing.T) {
   "status": 500
 }`,
 			withError: func(t *testing.T, err error) {
+				assert.ErrorIs(t, err, ErrAcknowledgeLetsEncryptChallenges)
 				want := &Error{
 					Type:       "internal_error",
 					Title:      "Internal Server Error",

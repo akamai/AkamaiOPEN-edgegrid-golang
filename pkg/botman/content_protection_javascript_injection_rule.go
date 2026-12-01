@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -135,14 +136,12 @@ func (b *botman) GetContentProtectionJavaScriptInjectionRule(ctx context.Context
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-javascript-injection-rules/%s",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
-		params.ContentProtectionJavaScriptInjectionRuleID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.ContentProtectionJavaScriptInjectionRuleID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetContentProtectionJavaScriptInjectionRule request: %w", err)
 	}
@@ -169,14 +168,12 @@ func (b *botman) GetContentProtectionJavaScriptInjectionRuleList(ctx context.Con
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-javascript-injection-rules",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetContentProtectionJavaScriptInjectionRuleList request: %w", err)
 	}
@@ -213,21 +210,19 @@ func (b *botman) UpdateContentProtectionJavaScriptInjectionRule(ctx context.Cont
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-javascript-injection-rules/%s",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
 		params.ContentProtectionJavaScriptInjectionRuleID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateContentProtectionJavaScriptInjectionRule request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateContentProtectionJavaScriptInjectionRule request failed: %w", err)
 	}
@@ -248,20 +243,18 @@ func (b *botman) CreateContentProtectionJavaScriptInjectionRule(ctx context.Cont
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewPost(ctx,
 		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-javascript-injection-rules",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateContentProtectionJavaScriptInjectionRule request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("CreateContentProtectionJavaScriptInjectionRule request failed: %w", err)
 	}
@@ -282,13 +275,11 @@ func (b *botman) RemoveContentProtectionJavaScriptInjectionRule(ctx context.Cont
 		return fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-javascript-injection-rules/%s",
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-javascript-injection-rules/%s",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
-		params.ContentProtectionJavaScriptInjectionRuleID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+		params.ContentProtectionJavaScriptInjectionRuleID).Build()
 	if err != nil {
 		return fmt.Errorf("failed to create RemoveContentProtectionJavaScriptInjectionRule request: %w", err)
 	}

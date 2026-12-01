@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -124,13 +125,11 @@ func (b *botman) GetCustomClient(ctx context.Context, params GetCustomClientRequ
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-clients/%s",
 		params.ConfigID,
 		params.Version,
-		params.CustomClientID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.CustomClientID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomClient request: %w", err)
 	}
@@ -157,13 +156,11 @@ func (b *botman) GetCustomClientList(ctx context.Context, params GetCustomClient
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-clients",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomClientList request: %w", err)
 	}
@@ -200,20 +197,18 @@ func (b *botman) UpdateCustomClient(ctx context.Context, params UpdateCustomClie
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-clients/%s",
 		params.ConfigID,
 		params.Version,
 		params.CustomClientID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateCustomClient request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateCustomClient request failed: %w", err)
 	}
@@ -234,19 +229,17 @@ func (b *botman) CreateCustomClient(ctx context.Context, params CreateCustomClie
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewPost(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-clients",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateCustomClient request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("CreateCustomClient request failed: %w", err)
 	}
@@ -267,12 +260,10 @@ func (b *botman) RemoveCustomClient(ctx context.Context, params RemoveCustomClie
 		return fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/custom-clients/%s",
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/custom-clients/%s",
 		params.ConfigID,
 		params.Version,
-		params.CustomClientID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+		params.CustomClientID).Build()
 	if err != nil {
 		return fmt.Errorf("failed to create RemoveCustomClient request: %w", err)
 	}

@@ -55,13 +55,55 @@ type (
 
 	// PolicySet is a response returned by CRU operations
 	PolicySet struct {
-		ID           string   `json:"id"`
-		Name         string   `json:"name"`
-		Region       Region   `json:"region"`
-		Type         string   `json:"type"`
-		User         string   `json:"user"`
-		Properties   []string `json:"properties"`
-		LastModified string   `json:"lastModified"`
+		ID         string   `json:"id"`
+		Name       string   `json:"name"`
+		Region     Region   `json:"region"`
+		Type       string   `json:"type"`
+		User       string   `json:"user"`
+		Properties []string `json:"properties"`
+
+		// Environments lists the Delivery Manager environments where this policy set is deployed.
+		Environments []PolicySetEnvironment `json:"environments"`
+		LastModified string                 `json:"lastModified"`
+	}
+
+	// PolicySetEnvironment is the Delivery Manager environment where this policy set
+	// is actively deployed. An environment is a variant of an application or service
+	// in a given lifecycle stage, such as development, testing, or production.
+	PolicySetEnvironment struct {
+		// WorkspaceName is the name of the Delivery Manager workspace that unifies
+		// all resources for your application or service.
+		WorkspaceName string `json:"workspaceName"`
+
+		// EnvironmentName is the name of the Delivery Manager environment that
+		// uniquely identifies it within a workspace.
+		EnvironmentName string `json:"environmentName"`
+
+		// EnvironmentLink is the link to the Delivery Manager environment.
+		EnvironmentLink string `json:"environmentLink"`
+
+		// Activations lists activations for Delivery Manager environments using this policy set.
+		Activations []PolicySetEnvironmentActivation `json:"activations"`
+	}
+
+	// PolicySetEnvironmentActivation describes the activation for the Delivery Manager
+	// environment where this policy set is actively deployed.
+	PolicySetEnvironmentActivation struct {
+		// Network is the network you activate on.
+		// AKAMAI_STAGING is an isolated test network that mirrors the final deployment.
+		// AKAMAI_PRODUCTION is the public-facing network handling live traffic
+		// for your application or service.
+		Network string `json:"network"`
+
+		// ActivationID is the Delivery Manager activation's unique identifier.
+		ActivationID int64 `json:"activationId"`
+
+		// ActivationLink is the link to the Delivery Manager activation.
+		ActivationLink string `json:"activationLink"`
+
+		// WorkspaceName is the name of the Delivery Manager workspace that unifies
+		// all resources for your application or service.
+		WorkspaceName string `json:"workspaceName"`
 	}
 
 	// DeletePolicySetRequest describes the parameters of the delete PolicySet request

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -117,14 +118,7 @@ func (p *appsec) GetReputationProfileAction(ctx context.Context, params GetReput
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-profiles/%d",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.ReputationProfileID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-profiles/%d", params.ConfigID, params.Version, params.PolicyID, params.ReputationProfileID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetReputationProfileAction request: %w", err)
 	}
@@ -151,13 +145,7 @@ func (p *appsec) GetReputationProfileActions(ctx context.Context, params GetRepu
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-profiles",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-profiles", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetReputationProfileActions request: %w", err)
 	}
@@ -194,21 +182,15 @@ func (p *appsec) UpdateReputationProfileAction(ctx context.Context, params Updat
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-profiles/%d",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.ReputationProfileID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-profiles/%d", params.ConfigID, params.Version, params.PolicyID, params.ReputationProfileID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateReputationProfileAction request: %w", err)
 	}
 
 	var result UpdateReputationProfileActionResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update reputation profile action request failed: %w", err)
 	}

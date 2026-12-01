@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -60,12 +61,10 @@ func (b *botman) GetBotAnalyticsCookie(ctx context.Context, params GetBotAnalyti
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/advanced-settings/bot-analytics-cookie",
 		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetBotAnalyticsCookie request: %w", err)
 	}
@@ -92,19 +91,17 @@ func (b *botman) UpdateBotAnalyticsCookie(ctx context.Context, params UpdateBotA
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/advanced-settings/bot-analytics-cookie",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateBotAnalyticsCookie request: %w", err)
 	}
 
-	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	var result map[string]any
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateBotAnalyticsCookie request failed: %w", err)
 	}

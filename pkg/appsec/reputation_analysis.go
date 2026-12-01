@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -111,13 +112,7 @@ func (p *appsec) GetReputationAnalysis(ctx context.Context, params GetReputation
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-analysis",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-analysis", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetReputationAnalysis request: %w", err)
 	}
@@ -144,20 +139,15 @@ func (p *appsec) UpdateReputationAnalysis(ctx context.Context, params UpdateRepu
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-analysis",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-analysis", params.ConfigID, params.Version, params.PolicyID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateReputationAnalysis request: %w", err)
 	}
 
 	var result UpdateReputationAnalysisResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update reputation analysis request failed: %w", err)
 	}
@@ -174,20 +164,15 @@ func (p *appsec) RemoveReputationAnalysis(ctx context.Context, params RemoveRepu
 	logger := p.Log(ctx)
 	logger.Debug("RemoveReputationAnalysis")
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-analysis",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/reputation-analysis", params.ConfigID, params.Version, params.PolicyID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveReputationAnalysis request: %w", err)
 	}
 
 	var result RemoveReputationAnalysisResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("remove reputation analysis request failed: %w", err)
 	}

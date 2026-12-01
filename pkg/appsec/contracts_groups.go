@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -45,10 +46,7 @@ func (p *appsec) GetContractsGroups(ctx context.Context, params GetContractsGrou
 	logger := p.Log(ctx)
 	logger.Debug("GetContractsGroups")
 
-	uri :=
-		"/appsec/v1/contracts-groups"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/contracts-groups").Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetContractsGroups request: %w", err)
 	}

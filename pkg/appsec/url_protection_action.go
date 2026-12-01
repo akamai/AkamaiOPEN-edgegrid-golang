@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -158,13 +159,7 @@ func (p *appsec) ListURLProtectionPoliciesActions(ctx context.Context, params Li
 		return nil, fmt.Errorf("%w: %w", ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/url-protections",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/url-protections", params.ConfigID, params.ConfigVersion, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create ListURLProtectionPoliciesActions request: %w", err)
 	}
@@ -191,13 +186,7 @@ func (p *appsec) GetURLProtectionPolicyActions(ctx context.Context, params GetUR
 		return nil, fmt.Errorf("%w: %w", ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/url-protections",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/url-protections", params.ConfigID, params.ConfigVersion, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetURLProtectionPolicyActions request: %w", err)
 	}
@@ -232,21 +221,15 @@ func (p *appsec) UpdateURLProtectionPolicyActions(ctx context.Context, params Up
 		return nil, fmt.Errorf("%w: %w", ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/url-protections/%d",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.PolicyID,
-		params.URLProtectionPolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/url-protections/%d", params.ConfigID, params.ConfigVersion, params.PolicyID, params.URLProtectionPolicyID).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateURLProtectionPolicyActions request: %w", err)
 	}
 
 	var result UpdateURLProtectionPolicyActionsResponse
-	resp, err := p.Exec(req, &result, params.Body)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update url protection policy action request failed: %w", err)
 	}

@@ -44,6 +44,16 @@ func (m *Mock) LookupProperties(ctx context.Context, r LookupPropertiesRequest) 
 	return args.Get(0).(*LookupPropertiesResponse), args.Error(1)
 }
 
+func (m *Mock) GetAccessKeyVersionAssociations(ctx context.Context, r GetAccessKeyVersionAssociationsRequest) (*GetAccessKeyVersionAssociationsResponse, error) {
+	args := m.Called(ctx, r)
+
+	if args.Error(1) != nil {
+		return nil, args.Error(1)
+	}
+
+	return args.Get(0).(*GetAccessKeyVersionAssociationsResponse), args.Error(1)
+}
+
 func (m *Mock) GetAsyncPropertiesLookupID(ctx context.Context, r GetAsyncPropertiesLookupIDRequest) (*GetAsyncPropertiesLookupIDResponse, error) {
 	args := m.Called(ctx, r)
 

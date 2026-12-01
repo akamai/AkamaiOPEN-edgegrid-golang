@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -148,7 +148,7 @@ var (
 
 func (c *cps) GetChangeStatus(ctx context.Context, params GetChangeStatusRequest) (*Change, error) {
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetChangeStatus, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetChangeStatus, ErrStructValidation, err)
 	}
 
 	var rval Change
@@ -156,29 +156,21 @@ func (c *cps) GetChangeStatus(ctx context.Context, params GetChangeStatusRequest
 	logger := c.Log(ctx)
 	logger.Debug("GetChangeStatus")
 
-	uri, err := url.Parse(fmt.Sprintf(
-		"/cps/v2/enrollments/%d/changes/%d",
-		params.EnrollmentID,
-		params.ChangeID),
-	)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/changes/%d", params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.change.v2+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrGetChangeStatus, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetChangeStatus, err)
 	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetChangeStatus, err)
-	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.change.v2+json")
 
 	resp, err := c.Exec(req, &rval)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrGetChangeStatus, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrGetChangeStatus, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetChangeStatus, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetChangeStatus, c.Error(resp))
 	}
 
 	return &rval, nil
@@ -186,7 +178,7 @@ func (c *cps) GetChangeStatus(ctx context.Context, params GetChangeStatusRequest
 
 func (c *cps) CancelChange(ctx context.Context, params CancelChangeRequest) (*CancelChangeResponse, error) {
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrCancelChange, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrCancelChange, ErrStructValidation, err)
 	}
 
 	var rval CancelChangeResponse
@@ -194,29 +186,21 @@ func (c *cps) CancelChange(ctx context.Context, params CancelChangeRequest) (*Ca
 	logger := c.Log(ctx)
 	logger.Debug("CancelChange")
 
-	uri, err := url.Parse(fmt.Sprintf(
-		"/cps/v2/enrollments/%d/changes/%d",
-		params.EnrollmentID,
-		params.ChangeID),
-	)
+	req, err := request.NewDelete(ctx, "/cps/v2/enrollments/%d/changes/%d", params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.change-id.v1+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrCancelChange, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrCancelChange, err)
 	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri.String(), nil)
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrCancelChange, err)
-	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.change-id.v1+json")
 
 	resp, err := c.Exec(req, &rval)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrCancelChange, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrCancelChange, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrCancelChange, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrCancelChange, c.Error(resp))
 	}
 
 	return &rval, nil

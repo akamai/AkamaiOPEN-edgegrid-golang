@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -96,13 +97,9 @@ func (p *appsec) GetApiHostnameCoverageMatchTargets(ctx context.Context, params 
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/hostname-coverage/match-targets?hostname=%s",
-		params.ConfigID,
-		params.Version,
-		params.Hostname)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/hostname-coverage/match-targets", params.ConfigID, params.Version).
+		AddQueryParam("hostname", params.Hostname).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetApiHostnameCoverageMatchTargets request: %w", err)
 	}

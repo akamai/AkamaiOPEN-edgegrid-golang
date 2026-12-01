@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -75,17 +76,16 @@ func (c *cps) GetChangeManagementInfo(ctx context.Context, params GetChangeReque
 	c.Log(ctx).Debug("GetChangeManagementInfo")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetChangeManagementInfo, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetChangeManagementInfo, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d/changes/%d/input/info/change-management-info",
-		params.EnrollmentID, params.ChangeID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/changes/%d/input/info/change-management-info",
+		params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.change-management-info.v5+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetChangeManagementInfo, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetChangeManagementInfo, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.change-management-info.v5+json")
 
 	var result ChangeManagementInfoResponse
 	resp, err := c.Exec(req, &result)
@@ -95,7 +95,7 @@ func (c *cps) GetChangeManagementInfo(ctx context.Context, params GetChangeReque
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetChangeManagementInfo, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetChangeManagementInfo, c.Error(resp))
 	}
 
 	return &result, nil
@@ -105,17 +105,16 @@ func (c *cps) GetChangeDeploymentInfo(ctx context.Context, params GetChangeReque
 	c.Log(ctx).Debug("GetChangeDeploymentInfo")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetChangeDeploymentInfo, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetChangeDeploymentInfo, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d/changes/%d/input/info/change-management-info",
-		params.EnrollmentID, params.ChangeID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/changes/%d/input/info/change-management-info",
+		params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.deployment.v8+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetChangeDeploymentInfo, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetChangeDeploymentInfo, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.deployment.v8+json")
 
 	var result ChangeDeploymentInfoResponse
 	resp, err := c.Exec(req, &result)
@@ -125,7 +124,7 @@ func (c *cps) GetChangeDeploymentInfo(ctx context.Context, params GetChangeReque
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetChangeDeploymentInfo, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetChangeDeploymentInfo, c.Error(resp))
 	}
 
 	return &result, nil
@@ -135,27 +134,27 @@ func (c *cps) AcknowledgeChangeManagement(ctx context.Context, params Acknowledg
 	c.Log(ctx).Debug("AcknowledgeChangeManagement")
 
 	if err := params.Validate(); err != nil {
-		return fmt.Errorf("%s: %w: %s", ErrAcknowledgeChangeManagement, ErrStructValidation, err)
+		return fmt.Errorf("%w: %w: %w", ErrAcknowledgeChangeManagement, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d/changes/%d/input/update/change-management-ack",
-		params.EnrollmentID, params.ChangeID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/cps/v2/enrollments/%d/changes/%d/input/update/change-management-ack",
+		params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.change-id.v1+json").
+		AddHeader("Content-Type", "application/vnd.akamai.cps.acknowledgement.v1+json; charset=utf-8").
+		WithBody(params.Acknowledgement).
+		Build()
 	if err != nil {
-		return fmt.Errorf("%w: failed to create request: %s", ErrAcknowledgeChangeManagement, err)
+		return fmt.Errorf("%w: failed to create request: %w", ErrAcknowledgeChangeManagement, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.change-id.v1+json")
-	req.Header.Set("Content-Type", "application/vnd.akamai.cps.acknowledgement.v1+json; charset=utf-8")
 
-	resp, err := c.Exec(req, nil, params.Acknowledgement)
+	resp, err := c.Exec(req, nil)
 	if err != nil {
-		return fmt.Errorf("%w: request failed: %s", ErrAcknowledgeChangeManagement, err)
+		return fmt.Errorf("%w: request failed: %w", ErrAcknowledgeChangeManagement, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s: %w", ErrAcknowledgeChangeManagement, c.Error(resp))
+		return fmt.Errorf("%w: %w", ErrAcknowledgeChangeManagement, c.Error(resp))
 	}
 
 	return nil

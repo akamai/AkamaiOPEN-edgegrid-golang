@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
@@ -21,7 +20,7 @@ type (
 
 	// GetDatasetFieldsRequest contains parameters necessary to send a GetDatasetFields request
 	GetDatasetFieldsRequest struct {
-		//LogType identifies the log type for which to retrieve dataset fields. Valid values are "CDN" and "ANSWERX".
+		//LogType identifies the log type for which to retrieve dataset fields. Valid values are "CDN", "ANSWERX", "EDNS" and "GTM".
 		LogType LogType
 
 		// ProductID is an optional parameter that identifies the product for which to retrieve dataset fields for CDN logtype. If provided, only dataset fields associated with the specified product will be returned.
@@ -133,7 +132,7 @@ func (r ListAnswerXServiceIDsRequest) Validate() error {
 // Validate performs validation on GetDatasetFieldsRequest
 func (r GetDatasetFieldsRequest) Validate() error {
 	return edgegriderr.ParseValidationErrors(validation.Errors{
-		"LogType":   validation.Validate(r.LogType, validation.Required, validation.In(LogTypeCDN, LogTypeAnswerX)),
+		"LogType":   validation.Validate(r.LogType, validation.Required, validation.NotIn(LogTypeAppSec, LogTypeEdgeWorkers).Error("has no data set fields catalog")),
 		"ProductID": validation.Validate(r.ProductID, validation.When(r.LogType != LogTypeCDN, validation.Empty)),
 	})
 }
@@ -146,14 +145,7 @@ func (d *ds) GetProperties(ctx context.Context, params GetPropertiesRequest) (*P
 		return nil, fmt.Errorf("%w: %w: %w", ErrGetProperties, ErrStructValidation, err)
 	}
 
-	uri, err := url.Parse(fmt.Sprintf(
-		"/datastream-config-api/v3/log/cdn/groups/%d/properties",
-		params.GroupId))
-	if err != nil {
-		return nil, fmt.Errorf("%w: parsing URL: %w", ErrGetProperties, err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/datastream-config-api/v3/log/cdn/groups/%d/properties", params.GroupId).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetProperties, err)
 	}
@@ -166,7 +158,7 @@ func (d *ds) GetProperties(ctx context.Context, params GetPropertiesRequest) (*P
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetProperties, d.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetProperties, d.Error(resp))
 	}
 
 	return &rval, nil
@@ -225,7 +217,7 @@ func (d *ds) GetAppSecConfigs(ctx context.Context, params GetAppSecConfigsReques
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetAppSecConfigs, d.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetAppSecConfigs, d.Error(resp))
 	}
 
 	return rval, nil

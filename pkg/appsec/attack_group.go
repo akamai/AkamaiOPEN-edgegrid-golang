@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -223,14 +224,9 @@ func (p *appsec) GetAttackGroup(ctx context.Context, params GetAttackGroupReques
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/attack-groups/%s?includeConditionException=true",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.Group)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/attack-groups/%s", params.ConfigID, params.Version, params.PolicyID, params.Group).
+		AddQueryParam("includeConditionException", "true").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetAttackGroup request: %w", err)
 	}
@@ -257,13 +253,9 @@ func (p *appsec) GetAttackGroups(ctx context.Context, params GetAttackGroupsRequ
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/attack-groups?includeConditionException=true",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/attack-groups", params.ConfigID, params.Version, params.PolicyID).
+		AddQueryParam("includeConditionException", "true").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetAttackGroups request: %w", err)
 	}
@@ -300,22 +292,16 @@ func (p *appsec) UpdateAttackGroup(ctx context.Context, params UpdateAttackGroup
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/attack-groups/%s/action-condition-exception",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.Group,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/attack-groups/%s/action-condition-exception", params.ConfigID, params.Version, params.PolicyID, params.Group).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateAttackGroup request: %w", err)
 	}
 
 	var result UpdateAttackGroupResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update attack group request failed: %w", err)
 	}

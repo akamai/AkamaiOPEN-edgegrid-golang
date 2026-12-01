@@ -2,6 +2,7 @@ package request
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -395,15 +396,15 @@ func TestRequestBuilder_AddQueryParam(t *testing.T) {
 			queryParams: map[string][]string{"": {"value1"}},
 			expectErr:   fmt.Errorf("invalid query parameters: query parameter key cannot be empty"),
 		},
-		"expect error - GET request with empty query parameter value": {
-			path:        "/test/path",
-			queryParams: map[string][]string{"param1": {""}},
-			expectErr:   fmt.Errorf("invalid query parameters: 'param1' query parameter value cannot contain empty value"),
+		"GET request with empty query parameter value": {
+			path:         "/test/path",
+			queryParams:  map[string][]string{"param1": {""}},
+			expectedPath: "/test/path?param1=",
 		},
-		"expect error - GET request with empty query parameter value among non-empty values": {
-			path:        "/test/path",
-			queryParams: map[string][]string{"param1": {"value1", ""}},
-			expectErr:   fmt.Errorf("invalid query parameters: 'param1' query parameter value cannot contain empty value"),
+		"GET request with empty query parameter value among non-empty values": {
+			path:         "/test/path",
+			queryParams:  map[string][]string{"param1": {"value1", ""}},
+			expectedPath: "/test/path?param1=value1&param1=",
 		},
 	}
 
@@ -611,15 +612,15 @@ func TestRequestBuilder_AddQueryParams(t *testing.T) {
 			queryParams: map[string][]string{"": {"value1", "value2"}},
 			expectErr:   fmt.Errorf("invalid query parameters: query parameter key cannot be empty"),
 		},
-		"expect error - POST request with empty query parameter value": {
-			path:        "/test/path",
-			queryParams: map[string][]string{"param1": {"", ""}},
-			expectErr:   fmt.Errorf("invalid query parameters: 'param1' query parameter value cannot contain empty value"),
+		"POST request with empty query parameter values": {
+			path:         "/test/path",
+			queryParams:  map[string][]string{"param1": {"", ""}},
+			expectedPath: "/test/path?param1=&param1=",
 		},
-		"expect error - POST request with empty query parameter value among non-empty values": {
-			path:        "/test/path",
-			queryParams: map[string][]string{"param1": {"value1", ""}},
-			expectErr:   fmt.Errorf("invalid query parameters: 'param1' query parameter value cannot contain empty value"),
+		"POST request with empty query parameter value among non-empty values": {
+			path:         "/test/path",
+			queryParams:  map[string][]string{"param1": {"value1", ""}},
+			expectedPath: "/test/path?param1=value1&param1=",
 		},
 	}
 
@@ -894,6 +895,10 @@ func TestRequestBuilder_WithBody(t *testing.T) {
 			body:          make(chan int),
 			expectedError: fmt.Errorf("failed to marshal request body"),
 		},
+		"POST with invalid JSON payload": {
+			body:          json.RawMessage(`{"key":`),
+			expectedError: fmt.Errorf("failed to marshal request body"),
+		},
 		"POST with []byte body - used as-is, no JSON marshaling": {
 			body:         []byte(`{"raw":"bytes"}`),
 			expectedBody: `{"raw":"bytes"}`,
@@ -918,6 +923,15 @@ func TestRequestBuilder_WithBody(t *testing.T) {
 			if tt.expectedError != nil {
 				require.Error(t, err)
 				assert.Contains(t, err.Error(), tt.expectedError.Error())
+				assert.ErrorIs(t, err, ErrMarshaling)
+				var unsupportedTypeError *json.UnsupportedTypeError
+				var marshalerError *json.MarshalerError
+				if _, ok := tt.body.(json.RawMessage); ok {
+					assert.ErrorAs(t, err, &marshalerError)
+				} else {
+					assert.ErrorAs(t, err, &unsupportedTypeError)
+				}
+				assert.Nil(t, httpReq)
 				return
 			}
 

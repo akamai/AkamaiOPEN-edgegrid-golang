@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -73,13 +74,11 @@ func (b *botman) GetCustomBotCategoryItemSequence(ctx context.Context, params Ge
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-bot-categories/%s/custom-bot-category-item-sequence",
 		params.ConfigID,
 		params.Version,
-		params.CategoryID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.CategoryID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomBotCategoryItemSequence request: %w", err)
 	}
@@ -106,19 +105,17 @@ func (b *botman) UpdateCustomBotCategoryItemSequence(ctx context.Context, params
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-bot-categories/%s/custom-bot-category-item-sequence",
 		params.ConfigID,
 		params.Version,
-		params.CategoryID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+		params.CategoryID).WithBody(params.Sequence).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateCustomBotCategoryItemSequence request: %w", err)
 	}
 
 	var result UpdateCustomBotCategoryItemSequenceResponse
-	resp, err := b.Exec(req, &result, params.Sequence)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateCustomBotCategoryItemSequence request failed: %w", err)
 	}

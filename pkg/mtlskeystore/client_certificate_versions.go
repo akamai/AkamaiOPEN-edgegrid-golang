@@ -26,8 +26,14 @@ type (
 		// CertificateID is a unique identifier representing the client certificate.
 		CertificateID int64
 
-		// IncludeAssociatedProperties specifies whether to include associated properties in the response.
+		// IncludeAssociatedProperties specifies whether to include associated Property Manager properties in the response.
 		IncludeAssociatedProperties bool
+
+		// IncludeAssociations specifies whether to include both Property Manager properties and Delivery Manager environments in the response.
+		// When true, versions with associations contain an Associations field; it remains nil when the API omits it.
+		// When both IncludeAssociations and IncludeAssociatedProperties are true, the API returns associations in the Associations field.
+		// Use IncludeAssociatedProperties alone to receive the legacy AssociatedProperties field.
+		IncludeAssociations bool
 	}
 
 	// DeleteClientCertificateVersionRequest is used to delete a client certificate version with the provided certificateID and version.
@@ -185,8 +191,13 @@ type (
 		// Validation checks the versions when uploading THIRD_PARTY signed client certificates to Mutual TLS Origin Keystore.
 		Validation ValidationResult `json:"validation"`
 
-		// AssociatedProperties represents the properties associated with the client certificate version.
+		// AssociatedProperties represents the Property Manager properties associated with the client certificate version.
+		// Populated when ListClientCertificateVersionsRequest.IncludeAssociatedProperties is true.
 		AssociatedProperties []AssociatedProperty `json:"properties"`
+
+		// Associations holds both Property Manager properties and Delivery Manager environments associated with the certificate version.
+		// Populated when ListClientCertificateVersionsRequest.IncludeAssociations is true.
+		Associations *CertificateVersionAssociations `json:"associations"`
 	}
 
 	// CertificateBlock represents the  Certificate Signing Request (CSR) block for THIRD_PARTY client certificates.
@@ -250,6 +261,34 @@ type (
 
 		// PropertyVersion is the version of the property.
 		PropertyVersion int64 `json:"propertyVersion"`
+	}
+
+	// AssociatedEnvironment represents a Delivery Manager environment associated with a client certificate version.
+	AssociatedEnvironment struct {
+		// WorkspaceDisplayName is the display name of the Delivery Manager workspace.
+		WorkspaceDisplayName *string `json:"workspaceDisplayName"`
+
+		// WorkspaceName is the name of the Delivery Manager workspace.
+		WorkspaceName string `json:"workspaceName"`
+
+		// EnvironmentDisplayName is the display name of the Delivery Manager environment.
+		EnvironmentDisplayName *string `json:"environmentDisplayName"`
+
+		// EnvironmentName is the name of the Delivery Manager environment.
+		EnvironmentName string `json:"environmentName"`
+
+		// EnvironmentVersion is the version of the Delivery Manager environment.
+		EnvironmentVersion int64 `json:"environmentVersion"`
+	}
+
+	// CertificateVersionAssociations holds both Property Manager properties and Delivery Manager environments associated with a certificate version.
+	// It is populated when ListClientCertificateVersionsRequest.IncludeAssociations is true.
+	CertificateVersionAssociations struct {
+		// Properties contains the Property Manager properties associated with the certificate version.
+		Properties []AssociatedProperty `json:"properties"`
+
+		// Environments contains the Delivery Manager environments associated with the certificate version.
+		Environments []AssociatedEnvironment `json:"environments"`
 	}
 
 	// CertificateVersionStatus represents the state of client certificate version.
@@ -368,7 +407,8 @@ func (m *mtlskeystore) ListClientCertificateVersions(ctx context.Context, params
 	}
 
 	req, err := request.NewGet(ctx, "/mtls-origin-keystore/v1/client-certificates/%d/versions", params.CertificateID).
-		AddQueryParamIf("includeAssociatedProperties", strconv.FormatBool(params.IncludeAssociatedProperties), params.IncludeAssociatedProperties).
+		AddQueryParamIf("includeAssociatedProperties", "true", params.IncludeAssociatedProperties).
+		AddQueryParamIf("includeAssociations", "true", params.IncludeAssociations).
 		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create HTTP request: %w", ErrListClientCertificateVersions, err)

@@ -332,20 +332,108 @@ func TestDNS_ParseRData(t *testing.T) {
 	tests := map[string]struct {
 		rType  string
 		rdata  []string
-		expect map[string]interface{}
+		expect map[string]any
 	}{
 		"AFSDB": {
 			rType: "AFSDB",
 			rdata: []string{"1 bar.com"},
-			expect: map[string]interface{}{
+			expect: map[string]any{
 				"subtype": 1,
 				"target":  []string{"bar.com"},
+			},
+		},
+		"DNSKEY with one key fragment": {
+			rType: "DNSKEY",
+			rdata: []string{"257 3 8 first"},
+			expect: map[string]interface{}{
+				"target":    []string{},
+				"flags":     257,
+				"protocol":  3,
+				"algorithm": 8,
+				"key":       "first",
+			},
+		},
+		"DNSKEY with two key fragments": {
+			rType: "DNSKEY",
+			rdata: []string{"256 3 13 first second"},
+			expect: map[string]interface{}{
+				"target":    []string{},
+				"flags":     256,
+				"protocol":  3,
+				"algorithm": 13,
+				"key":       "first second",
+			},
+		},
+		"DNSKEY with multiple key fragments": {
+			rType: "DNSKEY",
+			rdata: []string{"257 3 8 first second third fourth fifth"},
+			expect: map[string]interface{}{
+				"target":    []string{},
+				"flags":     257,
+				"protocol":  3,
+				"algorithm": 8,
+				"key":       "first second third fourth fifth",
+			},
+		},
+		"DNSKEY preserves whitespace in key": {
+			rType: "DNSKEY",
+			rdata: []string{"257 3 8  first  second\tthird "},
+			expect: map[string]interface{}{
+				"target":    []string{},
+				"flags":     257,
+				"protocol":  3,
+				"algorithm": 8,
+				"key":       " first  second\tthird ",
+			},
+		},
+		"DS with one digest fragment": {
+			rType: "DS",
+			rdata: []string{"12345 8 2 first"},
+			expect: map[string]interface{}{
+				"target":      []string{},
+				"keytag":      12345,
+				"digest_type": 2,
+				"algorithm":   8,
+				"digest":      "first",
+			},
+		},
+		"DS with two digest fragments": {
+			rType: "DS",
+			rdata: []string{"54321 13 4 first second"},
+			expect: map[string]interface{}{
+				"target":      []string{},
+				"keytag":      54321,
+				"digest_type": 4,
+				"algorithm":   13,
+				"digest":      "first second",
+			},
+		},
+		"DS with multiple digest fragments": {
+			rType: "DS",
+			rdata: []string{"12345 8 2 first second third fourth fifth"},
+			expect: map[string]interface{}{
+				"target":      []string{},
+				"keytag":      12345,
+				"digest_type": 2,
+				"algorithm":   8,
+				"digest":      "first second third fourth fifth",
+			},
+		},
+		"DS preserves whitespace in digest": {
+			rType: "DS",
+			rdata: []string{"12345 8 2  first  second\tthird "},
+			expect: map[string]interface{}{
+				"target":      []string{},
+				"keytag":      12345,
+				"digest_type": 2,
+				"algorithm":   8,
+				"digest":      " first  second\tthird ",
 			},
 		},
 		"SVCB": {
 			rType: "SVCB",
 			rdata: []string{"0 svc4.example.com."},
-			expect: map[string]interface{}{
+			expect: map[string]any{
 				"target":       []string{},
 				"svc_priority": 0,
 				"target_name":  "svc4.example.com.",
@@ -354,17 +442,112 @@ func TestDNS_ParseRData(t *testing.T) {
 		"HTTPS": {
 			rType: "HTTPS",
 			rdata: []string{"3 https.example.com. alpn=bar port=8080"},
-			expect: map[string]interface{}{
+			expect: map[string]any{
 				"target":       []string{},
 				"svc_priority": 3,
 				"target_name":  "https.example.com.",
 				"svc_params":   "alpn=bar port=8080",
 			},
 		},
+		"HINFO without whitespace": {
+			rType: "HINFO",
+			rdata: []string{"intel LINUX"},
+			expect: map[string]any{
+				"target":   []string{},
+				"hardware": "intel",
+				"software": "LINUX",
+			},
+		},
+		"HINFO quoted with whitespace": {
+			rType: "HINFO",
+			rdata: []string{`"intel 386" "LINUX"`},
+			expect: map[string]any{
+				"target":   []string{},
+				"hardware": `"intel 386"`,
+				"software": `"LINUX"`,
+			},
+		},
+		"HINFO with a single field does not panic": {
+			rType: "HINFO",
+			rdata: []string{"intel"},
+			expect: map[string]any{
+				"target": []string{},
+			},
+		},
+		"HINFO separated by a tab": {
+			rType: "HINFO",
+			rdata: []string{"intel\tLINUX"},
+			expect: map[string]any{
+				"target":   []string{},
+				"hardware": "intel",
+				"software": "LINUX",
+			},
+		},
+		"HINFO quoted with a tab inside": {
+			rType: "HINFO",
+			rdata: []string{"\"intel\t386\" \"LINUX\""},
+			expect: map[string]any{
+				"target":   []string{},
+				"hardware": "\"intel\t386\"",
+				"software": `"LINUX"`,
+			},
+		},
+		"RP without whitespace": {
+			rType: "RP",
+			rdata: []string{"host.example.com. text.example.com."},
+			expect: map[string]any{
+				"target":  []string{},
+				"mailbox": "host.example.com.",
+				"txt":     "text.example.com.",
+			},
+		},
+		"RP with whitespace returned as decimal escape by the API": {
+			rType: "RP",
+			rdata: []string{`host\032master.example.com. text.example.com.`},
+			expect: map[string]any{
+				"target":  []string{},
+				"mailbox": `host\032master.example.com.`,
+				"txt":     "text.example.com.",
+			},
+		},
+		"RP with backslash-escaped whitespace": {
+			rType: "RP",
+			rdata: []string{`host\ master.example.com. text.example.com.`},
+			expect: map[string]any{
+				"target":  []string{},
+				"mailbox": `host\ master.example.com.`,
+				"txt":     "text.example.com.",
+			},
+		},
+		"RP with a single field does not panic": {
+			rType: "RP",
+			rdata: []string{"host.example.com."},
+			expect: map[string]any{
+				"target": []string{},
+			},
+		},
+		"RP separated by a tab": {
+			rType: "RP",
+			rdata: []string{"host.example.com.\ttext.example.com."},
+			expect: map[string]any{
+				"target":  []string{},
+				"mailbox": "host.example.com.",
+				"txt":     "text.example.com.",
+			},
+		},
+		"RP with backslash-escaped tab": {
+			rType: "RP",
+			rdata: []string{"host\\\tmaster.example.com. text.example.com."},
+			expect: map[string]any{
+				"target":  []string{},
+				"mailbox": "host\\\tmaster.example.com.",
+				"txt":     "text.example.com.",
+			},
+		},
 		"SRV with default values": {
 			rType: "SRV",
 			rdata: []string{"10 60 5060 big.example.com.", "10 60 5060 small.example.com."},
-			expect: map[string]interface{}{
+			expect: map[string]any{
 				"port":     5060,
 				"priority": 10,
 				"weight":   60,
@@ -374,7 +557,7 @@ func TestDNS_ParseRData(t *testing.T) {
 		"SRV without default values": {
 			rType: "SRV",
 			rdata: []string{"10 60 5060 big.example.com.", "20 50 5060 small.example.com."},
-			expect: map[string]interface{}{
+			expect: map[string]any{
 				"target": []string{"10 60 5060 big.example.com.", "20 50 5060 small.example.com."},
 			},
 		},

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	validators "github.com/go-ozzo/ozzo-validation/v4/is"
@@ -167,15 +168,15 @@ func (a *apidefinitions) ActivateVersion(ctx context.Context, params ActivateVer
 		return nil, fmt.Errorf("%s: %w: %s", ErrActivateVersion, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d/versions/%d/activate", params.APIEndpointID, params.VersionNumber)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/api-definitions/v2/endpoints/%d/versions/%d/activate", params.APIEndpointID, params.VersionNumber).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrActivateVersion, err)
 	}
 
 	var result ActivateVersionResponse
-	resp, err := a.Exec(req, &result, params.Body)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrActivateVersion, err)
 	}
@@ -195,15 +196,15 @@ func (a *apidefinitions) DeactivateVersion(ctx context.Context, params Deactivat
 		return nil, fmt.Errorf("%s: %w: %s", ErrDeactivateVersion, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d/versions/%d/deactivate", params.APIEndpointID, params.VersionNumber)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/api-definitions/v2/endpoints/%d/versions/%d/deactivate", params.APIEndpointID, params.VersionNumber).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrDeactivateVersion, err)
 	}
 
 	var result DeactivateVersionResponse
-	resp, err := a.Exec(req, &result, params.Body)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrDeactivateVersion, err)
 	}
@@ -223,15 +224,15 @@ func (a *apidefinitions) VerifyVersion(ctx context.Context, params VerifyVersion
 		return nil, fmt.Errorf("%s: %w: %s", ErrVerifyVersion, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d/versions/%d/activate/verify", params.APIEndpointID, params.VersionNumber)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/api-definitions/v2/endpoints/%d/versions/%d/activate/verify", params.APIEndpointID, params.VersionNumber).
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrVerifyVersion, err)
 	}
 
 	var result VerifyVersionResponse
-	resp, err := a.Exec(req, &result, params.Body)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrVerifyVersion, err)
 	}

@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -39,18 +39,9 @@ func (d *dns) ListGroups(ctx context.Context, params ListGroupRequest) (*ListGro
 	logger := d.Log(ctx)
 	logger.Debug("ListGroups")
 
-	uri, err := url.Parse("/config-dns/v2/data/groups")
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrListGroups, err)
-	}
-
-	q := uri.Query()
-	if params.GroupID != "" {
-		q.Add("gid", params.GroupID)
-	}
-	uri.RawQuery = q.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/data/groups").
+		AddQueryParamIf("gid", params.GroupID, params.GroupID != "").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to list listZoneGroups request: %w", err)
 	}

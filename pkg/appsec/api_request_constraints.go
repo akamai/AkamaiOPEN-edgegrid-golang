@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -113,13 +114,7 @@ func (p *appsec) GetApiRequestConstraints(ctx context.Context, params GetApiRequ
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/api-request-constraints",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/api-request-constraints", params.ConfigID, params.Version, params.PolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetApiRequestConstraints request: %w", err)
 	}
@@ -156,31 +151,17 @@ func (p *appsec) UpdateApiRequestConstraints(ctx context.Context, params UpdateA
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri string
-	if params.ApiID != 0 {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/api-request-constraints/%d",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID,
-			params.ApiID,
-		)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/api-request-constraints",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID,
-		)
-	}
+	path, pathArgs := getAPIRequestConstraintsURI(params.ConfigID, params.Version, params.PolicyID, params.ApiID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, path, pathArgs...).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateApiRequestConstraints request: %w", err)
 	}
 
 	var result UpdateApiRequestConstraintsResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update API request constraints request failed: %w", err)
 	}
@@ -201,31 +182,17 @@ func (p *appsec) RemoveApiRequestConstraints(ctx context.Context, params RemoveA
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri string
-	if params.ApiID != 0 {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/api-request-constraints/%d",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID,
-			params.ApiID,
-		)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/api-request-constraints",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID,
-		)
-	}
+	path, pathArgs := getAPIRequestConstraintsURI(params.ConfigID, params.Version, params.PolicyID, params.ApiID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, path, pathArgs...).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveApiRequestConstraints request: %w", err)
 	}
 
 	var result RemoveApiRequestConstraintsResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("remove API request constraints request failed: %w", err)
 	}
@@ -236,4 +203,11 @@ func (p *appsec) RemoveApiRequestConstraints(ctx context.Context, params RemoveA
 	}
 
 	return &result, nil
+}
+
+func getAPIRequestConstraintsURI(configID, configVersion int64, policyID string, apiID int) (string, []any) {
+	if apiID != 0 {
+		return "/appsec/v1/configs/%d/versions/%d/security-policies/%s/api-request-constraints/%d", []any{configID, configVersion, policyID, apiID}
+	}
+	return "/appsec/v1/configs/%d/versions/%d/security-policies/%s/api-request-constraints", []any{configID, configVersion, policyID}
 }

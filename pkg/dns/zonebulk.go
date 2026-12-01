@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -194,9 +196,7 @@ func (d *dns) GetBulkZoneCreateStatus(ctx context.Context, params GetBulkZoneCre
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetBulkZoneCreateStatus, ErrStructValidation, err)
 	}
 
-	bulkZonesURL := fmt.Sprintf("/config-dns/v2/zones/create-requests/%s", params.RequestID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, bulkZonesURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/create-requests/%s", params.RequestID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetBulkZoneCreateStatus request: %w", err)
 	}
@@ -223,9 +223,7 @@ func (d *dns) GetBulkZoneDeleteStatus(ctx context.Context, params GetBulkZoneDel
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetBulkZoneDeleteStatus, ErrStructValidation, err)
 	}
 
-	bulkZonesURL := fmt.Sprintf("/config-dns/v2/zones/delete-requests/%s", params.RequestID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, bulkZonesURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/delete-requests/%s", params.RequestID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetBulkZoneDeleteStatus request: %w", err)
 	}
@@ -252,14 +250,12 @@ func (d *dns) GetBulkZoneCreateResult(ctx context.Context, params GetBulkZoneCre
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetBulkZoneCreateResult, ErrStructValidation, err)
 	}
 
-	bulkZonesURL := fmt.Sprintf("/config-dns/v2/zones/create-requests/%s/result", params.RequestID)
-	var status GetBulkZoneCreateResultResponse
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, bulkZonesURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/create-requests/%s/result", params.RequestID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetBulkZoneCreateResult request: %w", err)
 	}
 
+	var status GetBulkZoneCreateResultResponse
 	resp, err := d.Exec(req, &status)
 	if err != nil {
 		return nil, fmt.Errorf("GetBulkZoneCreateResult request failed: %w", err)
@@ -281,9 +277,7 @@ func (d *dns) GetBulkZoneDeleteResult(ctx context.Context, params GetBulkZoneDel
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetBulkZoneDeleteResult, ErrStructValidation, err)
 	}
 
-	bulkZonesURL := fmt.Sprintf("/config-dns/v2/zones/delete-requests/%s/result", params.RequestID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, bulkZonesURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/delete-requests/%s/result", params.RequestID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetBulkZoneDeleteResult request: %w", err)
 	}
@@ -310,18 +304,18 @@ func (d *dns) CreateBulkZones(ctx context.Context, params CreateBulkZonesRequest
 		return nil, fmt.Errorf("%s: %w: %s", ErrCreateBulkZones, ErrStructValidation, err)
 	}
 
-	bulkZonesURL := "/config-dns/v2/zones/create-requests?contractId=" + params.ZoneQueryString.Contract
-	if len(params.ZoneQueryString.Group) > 0 {
-		bulkZonesURL += "&gid=" + params.ZoneQueryString.Group
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, bulkZonesURL, nil)
+	query := params.ZoneQueryString
+	req, err := request.NewPost(ctx, "/config-dns/v2/zones/create-requests").
+		AddQueryParamIf("contractId", query.Contract, query.Contract != "").
+		AddQueryParamIf("gid", query.Group, query.Group != "").
+		WithBody(params.BulkZones).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateBulkZones request: %w", err)
 	}
 
 	var result CreateBulkZonesResponse
-	resp, err := d.Exec(req, &result, params.BulkZones)
+	resp, err := d.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("CreateBulkZones request failed: %w", err)
 	}
@@ -342,18 +336,18 @@ func (d *dns) DeleteBulkZones(ctx context.Context, params DeleteBulkZonesRequest
 		return nil, fmt.Errorf("%s: %w: %s", ErrDeleteBulkZones, ErrStructValidation, err)
 	}
 
-	bulkZonesURL := "/config-dns/v2/zones/delete-requests"
-	if params.BypassSafetyChecks != nil {
-		bulkZonesURL += fmt.Sprintf("?bypassSafetyChecks=%t", *params.BypassSafetyChecks)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, bulkZonesURL, nil)
+	req, err := request.NewPost(ctx, "/config-dns/v2/zones/delete-requests").
+		AddQueryParamFunc("bypassSafetyChecks", func() string {
+			return strconv.FormatBool(*params.BypassSafetyChecks)
+		}, params.BypassSafetyChecks != nil).
+		WithBody(params.ZonesList).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create DeleteBulkZones request: %w", err)
 	}
 
 	var result DeleteBulkZonesResponse
-	resp, err := d.Exec(req, &result, params.ZonesList)
+	resp, err := d.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("DeleteBulkZones request failed: %w", err)
 	}

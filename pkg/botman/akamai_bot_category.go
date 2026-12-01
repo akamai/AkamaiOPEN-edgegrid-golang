@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 )
 
@@ -30,9 +31,7 @@ func (b *botman) GetAkamaiBotCategoryList(ctx context.Context, params GetAkamaiB
 	logger := b.Log(ctx)
 	logger.Debug("GetAkamaiBotCategoryList")
 
-	uri := "/appsec/v1/akamai-bot-categories"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/akamai-bot-categories").Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetAkamaiBotCategoryList request: %w", err)
 	}

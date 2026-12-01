@@ -1,0 +1,18 @@
+{
+  "behavioralDdosProfiles": [
+    {
+      "profileId": 42,
+      "name": "Test BDE Profile",
+      "description": "Test behavioral DDoS profile",
+      "used": false,
+      "configId": 43253,
+      "configVersion": 7,
+      "hostnames": ["www.example.com"],
+      "sensitivity": "MODERATE",
+      "createDate": "2026-05-01T10:00:00Z",
+      "createdBy": "user1",
+      "updateDate": "2026-10-01T08:00:00Z",
+      "updatedBy": "user2"
+    }
+  ]
+}

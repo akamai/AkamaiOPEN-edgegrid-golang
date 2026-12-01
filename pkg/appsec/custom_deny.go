@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strconv"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -196,13 +197,7 @@ func (p *appsec) GetCustomDeny(ctx context.Context, params GetCustomDenyRequest)
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/custom-deny/%s",
-		params.ConfigID,
-		params.Version,
-		params.ID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/custom-deny/%s", params.ConfigID, params.Version, params.ID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomDeny request: %w", err)
 	}
@@ -229,13 +224,7 @@ func (p *appsec) GetCustomDenyList(ctx context.Context, params GetCustomDenyList
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/custom-deny",
-		params.ConfigID,
-		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/custom-deny", params.ConfigID, params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomDenyList request: %w", err)
 	}
@@ -272,21 +261,16 @@ func (p *appsec) UpdateCustomDeny(ctx context.Context, params UpdateCustomDenyRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/custom-deny/%s",
-		params.ConfigID,
-		params.Version,
-		params.ID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/custom-deny/%s", params.ConfigID, params.Version, params.ID).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateCustomDeny request: %w", err)
 	}
 
 	var result UpdateCustomDenyResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update custom deny request failed: %w", err)
 	}
@@ -307,20 +291,16 @@ func (p *appsec) CreateCustomDeny(ctx context.Context, params CreateCustomDenyRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/custom-deny",
-		params.ConfigID,
-		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/versions/%d/custom-deny", params.ConfigID, params.Version).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateCustomDeny request: %w", err)
 	}
 
 	var result CreateCustomDenyResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("create custom deny request failed: %w", err)
 	}
@@ -341,8 +321,7 @@ func (p *appsec) RemoveCustomDeny(ctx context.Context, params RemoveCustomDenyRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/custom-deny/%s", params.ConfigID, params.Version, params.ID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/custom-deny/%s", params.ConfigID, params.Version, params.ID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveCustomDeny request: %w", err)
 	}

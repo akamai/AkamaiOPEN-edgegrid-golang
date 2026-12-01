@@ -176,9 +176,11 @@ const (
 	AIRuleIDSQL int64 = 3001000
 	// AIRuleIDXSS is the rule ID for the AI-Detected XSS Attack rule.
 	AIRuleIDXSS int64 = 3001001
+	// AIRuleIDCMD is the rule ID for the AI-Detected CMD Injection Attack rule.
+	AIRuleIDCMD int64 = 3001002
 )
 
-var validAIRuleIDs = validation.In(AIRuleIDSQL, AIRuleIDXSS)
+var validAIRuleIDs = validation.In(AIRuleIDSQL, AIRuleIDXSS, AIRuleIDCMD)
 
 // Validate validates a GetAIRuleActionRequest.
 func (v GetAIRuleActionRequest) Validate() error {

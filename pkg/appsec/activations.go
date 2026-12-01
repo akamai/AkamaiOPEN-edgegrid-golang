@@ -4,10 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
-	"strconv"
 	"time"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -158,16 +157,9 @@ func (p *appsec) GetActivations(ctx context.Context, params GetActivationsReques
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri, err := url.Parse(fmt.Sprintf("/appsec/v1/activations/%d", params.ActivationID))
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse url: %s", err)
-	}
-
-	q := uri.Query()
-	q.Add("updateLatestNetworkStatus", strconv.FormatBool(true))
-	uri.RawQuery = q.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/activations/%d", params.ActivationID).
+		AddQueryParam("updateLatestNetworkStatus", "true").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetActivations request: %w", err)
 	}
@@ -194,11 +186,7 @@ func (p *appsec) GetActivationHistory(ctx context.Context, params GetActivationH
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/activations",
-		params.ConfigID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/activations", params.ConfigID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetActivationHistory request: %w", err)
 	}
@@ -221,15 +209,15 @@ func (p *appsec) CreateActivations(ctx context.Context, params CreateActivations
 	logger := p.Log(ctx)
 	logger.Debug("CreateActivations")
 
-	uri := "/appsec/v1/activations"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/activations").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateActivations request: %w", err)
 	}
 
 	var result CreateActivationsResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("create activations request failed: %w", err)
 	}
@@ -239,12 +227,7 @@ func (p *appsec) CreateActivations(ctx context.Context, params CreateActivations
 		return nil, p.Error(resp)
 	}
 
-	uriget := fmt.Sprintf(
-		"/appsec/v1/activations/%d",
-		result.ActivationID,
-	)
-
-	req, err = http.NewRequestWithContext(ctx, http.MethodGet, uriget, nil)
+	req, err = request.NewGet(ctx, "/appsec/v1/activations/%d", result.ActivationID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetActivation request: %w", err)
 	}
@@ -266,15 +249,15 @@ func (p *appsec) RemoveActivations(ctx context.Context, params RemoveActivations
 	logger := p.Log(ctx)
 	logger.Debug("RemoveActivations")
 
-	uri := "/appsec/v1/activations"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/activations").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveActivations request: %w", err)
 	}
 
 	var result RemoveActivationsResponse
-	resp, errp := p.Exec(req, &result, params)
+	resp, errp := p.Exec(req, &result)
 	if errp != nil {
 		return nil, fmt.Errorf("remove activations request failed: %w", errp)
 	}

@@ -6,10 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/go-ozzo/ozzo-validation/v4/is"
@@ -897,14 +897,15 @@ func (a *apidefinitions) RegisterEndpoint(ctx context.Context, params RegisterEn
 		return nil, fmt.Errorf("%s: %w: %s", ErrRegisterEndpoint, ErrStructValidation, err)
 	}
 
-	uri := "/api-definitions/v2/endpoints"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/api-definitions/v2/endpoints").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrRegisterEndpoint, err)
 	}
 
 	var result RegisterEndpointResponse
-	resp, err := a.Exec(req, &result, params)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrRegisterEndpoint, err)
 	}
@@ -924,14 +925,15 @@ func (a *apidefinitions) RegisterEndpointFromFile(ctx context.Context, params Re
 		return nil, fmt.Errorf("%s: %w: %s", ErrRegisterEndpointFromFile, ErrStructValidation, err)
 	}
 
-	uri := "/api-definitions/v2/endpoints/files"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/api-definitions/v2/endpoints/files").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrRegisterEndpointFromFile, err)
 	}
 
 	var result RegisterEndpointFromFileResponse
-	resp, err := a.Exec(req, &result, params)
+	resp, err := a.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("%w: request failed: %s", ErrRegisterEndpointFromFile, err)
 	}
@@ -951,9 +953,7 @@ func (a *apidefinitions) ShowEndpoint(ctx context.Context, params ShowEndpointRe
 		return nil, fmt.Errorf("%s: %w: %s", ErrShowEndpoint, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d/show", params.APIEndpointID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/api-definitions/v2/endpoints/%d/show", params.APIEndpointID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrShowEndpoint, err)
 	}
@@ -978,9 +978,7 @@ func (a *apidefinitions) HideEndpoint(ctx context.Context, params HideEndpointRe
 		return nil, fmt.Errorf("%s: %w: %s", ErrHideEndpoint, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d/hide", params.APIEndpointID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/api-definitions/v2/endpoints/%d/hide", params.APIEndpointID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrHideEndpoint, err)
 	}
@@ -1005,9 +1003,7 @@ func (a *apidefinitions) DeleteEndpoint(ctx context.Context, params DeleteEndpoi
 		return fmt.Errorf("%s: %w:\n%s", ErrDeleteEndpoint, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d", params.APIEndpointID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+	req, err := request.NewDelete(ctx, "/api-definitions/v2/endpoints/%d", params.APIEndpointID).Build()
 	if err != nil {
 		return fmt.Errorf("%w: failed to create request: %s", ErrDeleteEndpoint, err)
 	}
@@ -1032,58 +1028,25 @@ func (a *apidefinitions) ListEndpoints(ctx context.Context, params ListEndpoints
 		return nil, fmt.Errorf("%s: %w: %s", ErrListEndpoints, ErrStructValidation, err)
 	}
 
-	uri, err := url.Parse("/api-definitions/v2/endpoints")
-	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrListEndpoints, err)
-	}
-
-	q := uri.Query()
-
 	if params.Page <= 0 {
 		params.Page = 1
 	}
-	q.Add("page", strconv.FormatInt(params.Page, 10))
 
 	if params.PageSize <= 0 {
 		params.PageSize = 25
 	}
-	q.Add("pageSize", strconv.FormatInt(params.PageSize, 10))
-
-	if params.Category != "" {
-		q.Add("category", params.Category)
-	}
-
-	if params.Contains != "" {
-		q.Add("contains", params.Contains)
-	}
-
-	if params.SortBy != "" {
-		q.Add("sortBy", string(params.SortBy))
-	}
-
-	if params.SortOrder != "" {
-		q.Add("sortOrder", string(params.SortOrder))
-	}
-
-	if params.VersionPreference != "" {
-		q.Add("versionPreference", string(params.VersionPreference))
-	}
-
-	if params.Show != "" {
-		q.Add("show", string(params.Show))
-	}
-
-	if params.ContractID != "" {
-		q.Add("contractId", params.ContractID)
-	}
-
-	if params.GroupID != 0 {
-		q.Add("groupId", strconv.FormatInt(params.GroupID, 10))
-	}
-
-	uri.RawQuery = q.Encode()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri.String(), nil)
+	req, err := request.NewGet(ctx, "/api-definitions/v2/endpoints").
+		AddQueryParam("page", strconv.FormatInt(params.Page, 10)).
+		AddQueryParam("pageSize", strconv.FormatInt(params.PageSize, 10)).
+		AddQueryParamIf("category", params.Category, params.Category != "").
+		AddQueryParamIf("contains", params.Contains, params.Contains != "").
+		AddQueryParamIf("sortBy", string(params.SortBy), params.SortBy != "").
+		AddQueryParamIf("sortOrder", string(params.SortOrder), params.SortOrder != "").
+		AddQueryParamIf("versionPreference", string(params.VersionPreference), params.VersionPreference != "").
+		AddQueryParamIf("show", string(params.Show), params.Show != "").
+		AddQueryParamIf("contractId", params.ContractID, params.ContractID != "").
+		AddQueryParamIf("groupId", strconv.FormatInt(params.GroupID, 10), params.GroupID != 0).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrListEndpoints, err)
 	}
@@ -1109,9 +1072,7 @@ func (a *apidefinitions) GetEndpoint(ctx context.Context, params GetEndpointRequ
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetEndpoint, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/api-definitions/v2/endpoints/%d", params.APIEndpointID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/api-definitions/v2/endpoints/%d", params.APIEndpointID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetEndpoint, err)
 	}
@@ -1132,9 +1093,7 @@ func (a *apidefinitions) ListUserEntitlements(ctx context.Context) (ListUserEnti
 	logger := a.Log(ctx)
 	logger.Debug("ListUserEntitlements")
 
-	uri := "/api-definitions/v2/endpoints/user-entitlements"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/api-definitions/v2/endpoints/user-entitlements").Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %s", ErrListUserEntitlements, err)
 	}

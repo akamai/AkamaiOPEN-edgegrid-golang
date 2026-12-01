@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -125,13 +126,11 @@ func (b *botman) GetServeAlternateAction(ctx context.Context, params GetServeAlt
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/response-actions/serve-alternate-actions/%s",
 		params.ConfigID,
 		params.Version,
-		params.ActionID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.ActionID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetServeAlternateAction request: %w", err)
 	}
@@ -158,13 +157,11 @@ func (b *botman) GetServeAlternateActionList(ctx context.Context, params GetServ
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/response-actions/serve-alternate-actions",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetlustomDenyList request: %w", err)
 	}
@@ -201,20 +198,18 @@ func (b *botman) UpdateServeAlternateAction(ctx context.Context, params UpdateSe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/response-actions/serve-alternate-actions/%s",
 		params.ConfigID,
 		params.Version,
 		params.ActionID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateServeAlternateAction request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateServeAlternateAction request failed: %w", err)
 	}
@@ -235,19 +230,17 @@ func (b *botman) CreateServeAlternateAction(ctx context.Context, params CreateSe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewPost(ctx,
 		"/appsec/v1/configs/%d/versions/%d/response-actions/serve-alternate-actions",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateServeAlternateAction request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("CreateServeAlternateAction request failed: %w", err)
 	}
@@ -268,12 +261,10 @@ func (b *botman) RemoveServeAlternateAction(ctx context.Context, params RemoveSe
 		return fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/response-actions/serve-alternate-actions/%s",
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/response-actions/serve-alternate-actions/%s",
 		params.ConfigID,
 		params.Version,
-		params.ActionID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+		params.ActionID).Build()
 	if err != nil {
 		return fmt.Errorf("failed to create RemoveServeAlternateAction request: %w", err)
 	}

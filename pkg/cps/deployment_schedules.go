@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -64,26 +65,25 @@ func (c *cps) GetDeploymentSchedule(ctx context.Context, params GetDeploymentSch
 	logger.Debug("GetDeploymentSchedule")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetDeploymentSchedule, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetDeploymentSchedule, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d/changes/%d/deployment-schedule", params.EnrollmentID, params.ChangeID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/changes/%d/deployment-schedule", params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.deployment-schedule.v1+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetDeploymentSchedule, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetDeploymentSchedule, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.deployment-schedule.v1+json")
 
 	var result DeploymentSchedule
 	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrGetDeploymentSchedule, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrGetDeploymentSchedule, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetDeploymentSchedule, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetDeploymentSchedule, c.Error(resp))
 	}
 
 	return &result, nil
@@ -94,27 +94,27 @@ func (c *cps) UpdateDeploymentSchedule(ctx context.Context, params UpdateDeploym
 	logger.Debug("UpdateDeploymentSchedule")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrUpdateDeploymentSchedule, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrUpdateDeploymentSchedule, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d/changes/%d/deployment-schedule", params.EnrollmentID, params.ChangeID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/cps/v2/enrollments/%d/changes/%d/deployment-schedule", params.EnrollmentID, params.ChangeID).
+		AddHeader("Accept", "application/vnd.akamai.cps.change-id.v1+json").
+		AddHeader("Content-Type", "application/vnd.akamai.cps.deployment-schedule.v1+json; charset=utf-8").
+		WithBody(params.DeploymentSchedule).
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrUpdateDeploymentSchedule, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrUpdateDeploymentSchedule, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.change-id.v1+json")
-	req.Header.Set("Content-Type", "application/vnd.akamai.cps.deployment-schedule.v1+json; charset=utf-8")
 
 	var result UpdateDeploymentScheduleResponse
-	resp, err := c.Exec(req, &result, params.DeploymentSchedule)
+	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrUpdateDeploymentSchedule, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrUpdateDeploymentSchedule, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrUpdateDeploymentSchedule, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrUpdateDeploymentSchedule, c.Error(resp))
 	}
 
 	return &result, nil

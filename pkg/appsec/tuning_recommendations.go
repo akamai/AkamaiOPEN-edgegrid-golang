@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -138,18 +139,14 @@ func (p *appsec) GetTuningRecommendations(ctx context.Context, params GetTuningR
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/recommendations?standardException=true&type=%s",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.RulesetType)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/recommendations", params.ConfigID, params.Version, params.PolicyID).
+		AddQueryParam("standardException", "true").
+		AddQueryParam("type", string(params.RulesetType)).
+		AddHeader("Content-Type", "application/json").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetTuningRecommendations request: %w", err)
 	}
-	req.Header.Set("Content-Type", "application/json")
 
 	var result GetTuningRecommendationsResponse
 	resp, err := p.Exec(req, &result)
@@ -173,21 +170,14 @@ func (p *appsec) GetAttackGroupRecommendations(ctx context.Context, params GetAt
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/recommendations/attack-groups/%s?standardException=true&type=%s",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.Group,
-		params.RulesetType,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/recommendations/attack-groups/%s", params.ConfigID, params.Version, params.PolicyID, params.Group).
+		AddQueryParam("standardException", "true").
+		AddQueryParam("type", string(params.RulesetType)).
+		AddHeader("Content-Type", "application/json").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetAttackGroupRecommendations request: %w", err)
 	}
-
-	req.Header.Set("Content-Type", "application/json")
 
 	var result GetAttackGroupRecommendationsResponse
 	resp, err := p.Exec(req, &result)
@@ -211,21 +201,14 @@ func (p *appsec) GetRuleRecommendations(ctx context.Context, params GetRuleRecom
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/recommendations/rules/%d?standardException=true&type=%s",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.RuleID,
-		params.RulesetType,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/recommendations/rules/%d", params.ConfigID, params.Version, params.PolicyID, params.RuleID).
+		AddQueryParam("standardException", "true").
+		AddQueryParam("type", string(params.RulesetType)).
+		AddHeader("Content-Type", "application/json").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRuleRecommendations request: %w", err)
 	}
-
-	req.Header.Set("Content-Type", "application/json")
 
 	var result GetRuleRecommendationsResponse
 	resp, err := p.Exec(req, &result)

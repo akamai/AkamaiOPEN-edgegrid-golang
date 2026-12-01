@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -379,13 +380,7 @@ func (p *appsec) GetURLProtectionPolicy(ctx context.Context, params GetURLProtec
 		return nil, fmt.Errorf("%w: %w", ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/url-protections/%d",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.URLProtectionPolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/url-protections/%d", params.ConfigID, params.ConfigVersion, params.URLProtectionPolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetURLProtectionPolicy request: %w", err)
 	}
@@ -412,13 +407,7 @@ func (p *appsec) ListURLProtectionPolicies(ctx context.Context, params ListURLPr
 		return nil, fmt.Errorf("%w: %w", ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/url-protections",
-		params.ConfigID,
-		params.ConfigVersion,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/url-protections", params.ConfigID, params.ConfigVersion).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create ListURLProtectionPolicies request: %w", err)
 	}
@@ -445,21 +434,16 @@ func (p *appsec) UpdateURLProtectionPolicy(ctx context.Context, params UpdateURL
 		return nil, fmt.Errorf("%w: %w", ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/url-protections/%d",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.URLProtectionPolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/url-protections/%d", params.ConfigID, params.ConfigVersion, params.URLProtectionPolicyID).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create updateURLProtectionPolicy request: %w", err)
 	}
 
 	var result UpdateURLProtectionPolicyResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params.Body)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update url protection policy request failed: %w", err)
 	}
@@ -480,20 +464,16 @@ func (p *appsec) CreateURLProtectionPolicy(ctx context.Context, params CreateURL
 		return nil, fmt.Errorf("%w: %w", ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/url-protections",
-		params.ConfigID,
-		params.ConfigVersion,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/versions/%d/url-protections", params.ConfigID, params.ConfigVersion).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.Body).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateURLProtectionPolicy request: %w", err)
 	}
 
 	var result CreateURLProtectionPolicyResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params.Body)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("create url protection policy request failed: %w", err)
 	}
@@ -514,8 +494,7 @@ func (p *appsec) RemoveURLProtectionPolicy(ctx context.Context, params RemoveURL
 		return fmt.Errorf("%w: %w", ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/url-protections/%d", params.ConfigID, params.ConfigVersion, params.URLProtectionPolicyID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/url-protections/%d", params.ConfigID, params.ConfigVersion, params.URLProtectionPolicyID).Build()
 	if err != nil {
 		return fmt.Errorf("failed to create RemoveURLProtectionPolicy request: %w", err)
 	}

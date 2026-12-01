@@ -16,6 +16,8 @@ import (
 type (
 	// ListClientCertificatesRequest is a request to list client certificates.
 	ListClientCertificatesRequest struct {
+		// IncludeVersions specifies whether to include certificate versions in the response.
+		IncludeVersions bool
 	}
 
 	// ListClientCertificatesResponse is the response from the ListClientCertificates API.
@@ -27,6 +29,16 @@ type (
 	// ListClientCertificatesResponseItem is a client certificate returned by the ListClientCertificates API.
 	ListClientCertificatesResponseItem struct {
 		Certificate
+
+		// AssociationsCount is the number of Property Manager and Delivery Manager associations using the client certificate.
+		AssociationsCount int64 `json:"associationsCount"`
+
+		// PropertiesCount is the number of Property Manager properties using the client certificate.
+		PropertiesCount int64 `json:"propertiesCount"`
+
+		// Versions contains summary information for each client certificate version.
+		// Populated when ListClientCertificatesRequest.IncludeVersions is true.
+		Versions []ClientCertificateVersionSummary `json:"versions"`
 	}
 
 	// Geography represents the geography type: `CORE`, `RUSSIA_AND_CORE`, or `CHINA_AND_CORE`.
@@ -72,6 +84,21 @@ type (
 
 		// Subject of the client certificate.
 		Subject string `json:"subject"`
+	}
+
+	// ClientCertificateVersionSummary represents version information returned when listing client certificates.
+	ClientCertificateVersionSummary struct {
+		// AssociationsCount is the number of Property Manager and Delivery Manager associations using this version.
+		AssociationsCount int64 `json:"associationsCount"`
+
+		// ExpiryDate is the timestamp indicating when this version expires.
+		ExpiryDate *time.Time `json:"expiryDate"`
+
+		// PropertiesCount is the number of Property Manager properties using this version.
+		PropertiesCount int64 `json:"propertiesCount"`
+
+		// Version identifies the client certificate version.
+		Version int64 `json:"version"`
 	}
 
 	// GetClientCertificateRequest is the request to get a client certificate.
@@ -280,11 +307,13 @@ func preferredCAValidate(r CreateClientCertificateRequest) func(any) error {
 	}
 }
 
-func (m *mtlskeystore) ListClientCertificates(ctx context.Context, _ ListClientCertificatesRequest) (*ListClientCertificatesResponse, error) {
+func (m *mtlskeystore) ListClientCertificates(ctx context.Context, params ListClientCertificatesRequest) (*ListClientCertificatesResponse, error) {
 	logger := m.Log(ctx)
 	logger.Debug("ListClientCertificates")
 
-	req, err := request.NewGet(ctx, "/mtls-origin-keystore/v1/client-certificates").Build()
+	req, err := request.NewGet(ctx, "/mtls-origin-keystore/v1/client-certificates").
+		AddQueryParamIf("includeVersions", "true", params.IncludeVersions).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to create request: %w", ErrListClientCertificates, err)
 	}

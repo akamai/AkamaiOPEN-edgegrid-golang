@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -146,10 +147,7 @@ func (p *appsec) GetConfiguration(ctx context.Context, params GetConfigurationRe
 
 	var getConfigurationResponse GetConfigurationResponse
 
-	configid := params.ConfigID
-	uri := fmt.Sprintf("/appsec/v1/configs/%d", configid)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d", params.ConfigID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetConfiguration request: %w", err)
 	}
@@ -174,9 +172,7 @@ func (p *appsec) GetConfigurations(ctx context.Context, _ GetConfigurationsReque
 
 	var result GetConfigurationsResponse
 
-	uri := "/appsec/v1/configs"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs").Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetConfigurations request: %w", err)
 	}
@@ -202,18 +198,15 @@ func (p *appsec) UpdateConfiguration(ctx context.Context, params UpdateConfigura
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d",
-		params.ConfigID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d", params.ConfigID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateConfiguration request: %w", err)
 	}
 
 	var result UpdateConfigurationResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update configuration request failed: %w", err)
 	}
@@ -230,16 +223,15 @@ func (p *appsec) CreateConfiguration(ctx context.Context, params CreateConfigura
 	logger := p.Log(ctx)
 	logger.Debug("CreateConfiguration")
 
-	uri :=
-		"/appsec/v1/configs"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateConfiguration request: %w", err)
 	}
 
 	var result CreateConfigurationResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("create configuration request failed: %w", err)
 	}
@@ -260,8 +252,7 @@ func (p *appsec) RemoveConfiguration(ctx context.Context, params RemoveConfigura
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d", params.ConfigID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d", params.ConfigID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveConfiguration request: %w", err)
 	}

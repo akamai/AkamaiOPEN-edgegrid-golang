@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -175,32 +176,20 @@ func (d *dns) GetRecordSets(ctx context.Context, params GetRecordSetsRequest) (*
 		return nil, fmt.Errorf("%s: %w: %s", ErrGetRecordSets, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s/recordsets", params.Zone)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create GetRecordsets request: %w", err)
+	builder := request.NewGet(ctx, "/config-dns/v2/zones/%s/recordsets", params.Zone)
+	if q := params.QueryArgs; q != nil {
+		builder.
+			AddQueryParamIf("page", strconv.Itoa(q.Page), q.Page > 0).
+			AddQueryParamIf("pageSize", strconv.Itoa(q.PageSize), q.PageSize > 0).
+			AddQueryParamIf("search", q.Search, q.Search != "").
+			AddQueryParam("showAll", strconv.FormatBool(q.ShowAll)).
+			AddQueryParamIf("sortBy", q.SortBy, q.SortBy != "").
+			AddQueryParamIf("types", q.Types, q.Types != "")
 	}
 
-	if params.QueryArgs != nil {
-		q := req.URL.Query()
-		if params.QueryArgs.Page > 0 {
-			q.Add("page", strconv.Itoa(params.QueryArgs.Page))
-		}
-		if params.QueryArgs.PageSize > 0 {
-			q.Add("pageSize", strconv.Itoa(params.QueryArgs.PageSize))
-		}
-		if params.QueryArgs.Search != "" {
-			q.Add("search", params.QueryArgs.Search)
-		}
-		q.Add("showAll", strconv.FormatBool(params.QueryArgs.ShowAll))
-		if params.QueryArgs.SortBy != "" {
-			q.Add("sortBy", params.QueryArgs.SortBy)
-		}
-		if params.QueryArgs.Types != "" {
-			q.Add("types", params.QueryArgs.Types)
-		}
-		req.URL.RawQuery = q.Encode()
+	req, err := builder.Build()
+	if err != nil {
+		return nil, fmt.Errorf("failed to create GetRecordsets request: %w", err)
 	}
 
 	var result GetRecordSetsResponse
@@ -240,13 +229,9 @@ func (d *dns) CreateRecordSets(ctx context.Context, params CreateRecordSetsReque
 		return err
 	}
 
-	reqBody, err := convertStructToReqBody(params.RecordSets)
-	if err != nil {
-		return fmt.Errorf("failed to generate request body: %w", err)
-	}
-
-	postURL := fmt.Sprintf("/config-dns/v2/zones/%s/recordsets", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, postURL, reqBody)
+	req, err := request.NewPost(ctx, "/config-dns/v2/zones/%s/recordsets", params.Zone).
+		WithBody(params.RecordSets).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create CreateRecordsets request: %w", err)
 	}
@@ -287,13 +272,9 @@ func (d *dns) UpdateRecordSets(ctx context.Context, params UpdateRecordSetsReque
 		return err
 	}
 
-	reqBody, err := convertStructToReqBody(params.RecordSets)
-	if err != nil {
-		return fmt.Errorf("failed to generate request body: %w", err)
-	}
-
-	putURL := fmt.Sprintf("/config-dns/v2/zones/%s/recordsets", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, reqBody)
+	req, err := request.NewPut(ctx, "/config-dns/v2/zones/%s/recordsets", params.Zone).
+		WithBody(params.RecordSets).
+		Build()
 	if err != nil {
 		return fmt.Errorf("failed to create UpdateRecordsets request: %w", err)
 	}
@@ -319,8 +300,7 @@ func (d *dns) ListRecordSetNames(ctx context.Context, params ListRecordSetNamesR
 		return nil, fmt.Errorf("%s: %w: %s", ErrListRecordSetNames, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s/names", params.Zone)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/%s/names", params.Zone).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create ListRecordSetNames request: %w", err)
 	}
@@ -347,8 +327,7 @@ func (d *dns) ListRecordSetTypes(ctx context.Context, params ListRecordSetTypesR
 		return nil, fmt.Errorf("%s: %w: %s", ErrListRecordSetTypes, ErrStructValidation, err)
 	}
 
-	getURL := fmt.Sprintf("/config-dns/v2/zones/%s/names/%s/types", params.Zone, params.RecordName)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, getURL, nil)
+	req, err := request.NewGet(ctx, "/config-dns/v2/zones/%s/names/%s/types", params.Zone, params.RecordName).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create ListRecordSetTypes request: %w", err)
 	}

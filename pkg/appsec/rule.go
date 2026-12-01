@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -201,14 +202,9 @@ func (p *appsec) GetRule(ctx context.Context, params GetRuleRequest) (*GetRuleRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rules/%d?includeConditionException=true",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.RuleID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rules/%d", params.ConfigID, params.Version, params.PolicyID, params.RuleID).
+		AddQueryParam("includeConditionException", "true").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRule request: %w", err)
 	}
@@ -235,13 +231,9 @@ func (p *appsec) GetRules(ctx context.Context, params GetRulesRequest) (*GetRule
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rules?includeConditionException=true",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rules", params.ConfigID, params.Version, params.PolicyID).
+		AddQueryParam("includeConditionException", "true").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRules request: %w", err)
 	}
@@ -278,21 +270,15 @@ func (p *appsec) UpdateRule(ctx context.Context, params UpdateRuleRequest) (*Upd
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rules/%d/action-condition-exception",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.RuleID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rules/%d/action-condition-exception", params.ConfigID, params.Version, params.PolicyID, params.RuleID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateRule request: %w", err)
 	}
 
 	var result UpdateRuleResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update rule request failed: %w", err)
 	}
@@ -313,21 +299,15 @@ func (p *appsec) UpdateRuleConditionException(ctx context.Context, params Update
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/rules/%d/condition-exception",
-		params.ConfigID,
-		params.Version,
-		params.PolicyID,
-		params.RuleID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/rules/%d/condition-exception", params.ConfigID, params.Version, params.PolicyID, params.RuleID).
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateRuleConditionException request: %w", err)
 	}
 
 	var result UpdateConditionExceptionResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update rule condition exception request failed: %w", err)
 	}

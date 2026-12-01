@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -146,13 +147,11 @@ func (b *botman) GetChallengeAction(ctx context.Context, params GetChallengeActi
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/response-actions/challenge-actions/%s",
 		params.ConfigID,
 		params.Version,
-		params.ActionID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.ActionID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetChallengeAction request: %w", err)
 	}
@@ -179,13 +178,11 @@ func (b *botman) GetChallengeActionList(ctx context.Context, params GetChallenge
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/response-actions/challenge-actions",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetlustomDenyList request: %w", err)
 	}
@@ -222,20 +219,18 @@ func (b *botman) UpdateChallengeAction(ctx context.Context, params UpdateChallen
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/response-actions/challenge-actions/%s",
 		params.ConfigID,
 		params.Version,
 		params.ActionID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateChallengeAction request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateChallengeAction request failed: %w", err)
 	}
@@ -256,19 +251,17 @@ func (b *botman) CreateChallengeAction(ctx context.Context, params CreateChallen
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewPost(ctx,
 		"/appsec/v1/configs/%d/versions/%d/response-actions/challenge-actions",
 		params.ConfigID,
 		params.Version,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateChallengeAction request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("CreateChallengeAction request failed: %w", err)
 	}
@@ -289,12 +282,10 @@ func (b *botman) RemoveChallengeAction(ctx context.Context, params RemoveChallen
 		return fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/response-actions/challenge-actions/%s",
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/response-actions/challenge-actions/%s",
 		params.ConfigID,
 		params.Version,
-		params.ActionID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+		params.ActionID).Build()
 	if err != nil {
 		return fmt.Errorf("failed to create RemoveChallengeAction request: %w", err)
 	}
@@ -321,20 +312,18 @@ func (b *botman) UpdateGoogleReCaptchaSecretKey(ctx context.Context, params Upda
 		return fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/response-actions/challenge-actions/%s/google-recaptcha-secret-key",
 		params.ConfigID,
 		params.Version,
 		params.ActionID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params).Build()
 	if err != nil {
 		return fmt.Errorf("failed to create UpdateGoogleReCaptchaSecretKey request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return fmt.Errorf("UpdateGoogleReCaptchaSecretKey request failed: %w", err)
 	}

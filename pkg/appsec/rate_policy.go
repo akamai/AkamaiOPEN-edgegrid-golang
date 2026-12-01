@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -323,13 +324,7 @@ func (p *appsec) GetRatePolicy(ctx context.Context, params GetRatePolicyRequest)
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/rate-policies/%d",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.RatePolicyID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/rate-policies/%d", params.ConfigID, params.ConfigVersion, params.RatePolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRatePolicy request: %w", err)
 	}
@@ -356,13 +351,7 @@ func (p *appsec) GetRatePolicies(ctx context.Context, params GetRatePoliciesRequ
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/rate-policies",
-		params.ConfigID,
-		params.ConfigVersion,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/rate-policies", params.ConfigID, params.ConfigVersion).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetRatePolicies request: %w", err)
 	}
@@ -399,21 +388,16 @@ func (p *appsec) UpdateRatePolicy(ctx context.Context, params UpdateRatePolicyRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/rate-policies/%d",
-		params.ConfigID,
-		params.ConfigVersion,
-		params.RatePolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/rate-policies/%d", params.ConfigID, params.ConfigVersion, params.RatePolicyID).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateRatePolicy request: %w", err)
 	}
 
 	var result UpdateRatePolicyResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update rate policy request failed: %w", err)
 	}
@@ -434,20 +418,16 @@ func (p *appsec) CreateRatePolicy(ctx context.Context, params CreateRatePolicyRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/rate-policies",
-		params.ConfigID,
-		params.ConfigVersion,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	req, err := request.NewPost(ctx, "/appsec/v1/configs/%d/versions/%d/rate-policies", params.ConfigID, params.ConfigVersion).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateRatePolicy request: %w", err)
 	}
 
 	var result CreateRatePolicyResponse
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("create rate policy request failed: %w", err)
 	}
@@ -468,8 +448,7 @@ func (p *appsec) RemoveRatePolicy(ctx context.Context, params RemoveRatePolicyRe
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/rate-policies/%d", params.ConfigID, params.ConfigVersion, params.RatePolicyID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/rate-policies/%d", params.ConfigID, params.ConfigVersion, params.RatePolicyID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create RemoveRatePolicy request: %w", err)
 	}

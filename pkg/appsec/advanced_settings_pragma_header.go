@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -92,25 +93,14 @@ func (p *appsec) GetAdvancedSettingsPragma(ctx context.Context, params GetAdvanc
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri string
-	if params.PolicyID != "" {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/pragma-header",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/advanced-settings/pragma-header",
-			params.ConfigID,
-			params.Version)
-	}
+	path, pathArgs := getPragmaHeaderURI(params.ConfigID, params.Version, params.PolicyID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, path, pathArgs...).
+		AddHeader("Content-Type", "application/json").
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetAdvancedSettingsPragma request: %w", err)
 	}
-	req.Header.Set("Content-Type", "application/json")
 
 	var result GetAdvancedSettingsPragmaResponse
 	resp, err := p.Exec(req, &result)
@@ -134,27 +124,17 @@ func (p *appsec) UpdateAdvancedSettingsPragma(ctx context.Context, params Update
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri string
-	if params.PolicyID != "" {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/pragma-header",
-			params.ConfigID,
-			params.Version,
-			params.PolicyID)
-	} else {
-		uri = fmt.Sprintf(
-			"/appsec/v1/configs/%d/versions/%d/advanced-settings/pragma-header",
-			params.ConfigID,
-			params.Version)
-	}
+	path, pathArgs := getPragmaHeaderURI(params.ConfigID, params.Version, params.PolicyID)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, path, pathArgs...).
+		WithBody(params.JsonPayloadRaw).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateAdvancedSettingsPragma request: %w", err)
 	}
 
 	var result UpdateAdvancedSettingsPragmaResponse
-	resp, err := p.Exec(req, &result, params.JsonPayloadRaw)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update advanced settings pragma request failed: %w", err)
 	}
@@ -165,4 +145,11 @@ func (p *appsec) UpdateAdvancedSettingsPragma(ctx context.Context, params Update
 	}
 
 	return &result, nil
+}
+
+func getPragmaHeaderURI(configID, configVersion int64, policyID string) (string, []any) {
+	if policyID != "" {
+		return "/appsec/v1/configs/%d/versions/%d/security-policies/%s/advanced-settings/pragma-header", []any{configID, configVersion, policyID}
+	}
+	return "/appsec/v1/configs/%d/versions/%d/advanced-settings/pragma-header", []any{configID, configVersion}
 }

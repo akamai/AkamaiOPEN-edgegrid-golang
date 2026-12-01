@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegriderr"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -67,12 +68,10 @@ func (b *botman) GetCustomClientSequence(ctx context.Context, params GetCustomCl
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-client-sequence",
 		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetCustomClientSequence request: %w", err)
 	}
@@ -99,18 +98,16 @@ func (b *botman) UpdateCustomClientSequence(ctx context.Context, params UpdateCu
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/custom-client-sequence",
 		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+		params.Version).WithBody(params).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateCustomClientSequence request: %w", err)
 	}
 
 	var result CustomClientSequenceResponse
-	resp, err := b.Exec(req, &result, params)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateCustomClientSequence request failed: %w", err)
 	}

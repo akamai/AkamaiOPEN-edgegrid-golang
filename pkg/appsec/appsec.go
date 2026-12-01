@@ -40,6 +40,8 @@ type (
 		ApiHostnameCoverageOverlapping
 		ApiRequestConstraints
 		AttackGroup
+		BehavioralDDoS
+		BehavioralDDoSAction
 		ClientSideProtectionRule
 		ClientsideProtectionConfiguration
 		Configuration

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 )
 
 type (
@@ -114,9 +116,7 @@ func (a *apidefinitions) SearchResourceOperations(ctx context.Context) (*SearchR
 	logger := a.Log(ctx)
 	logger.Debug("Search operations")
 
-	uri := "/api-definitions/v2/search-operations"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/api-definitions/v2/search-operations").Build()
 	if err != nil {
 		return nil, fmt.Errorf("%w: failed to search request: %s", ErrSearchResourceAndOperations, err)
 	}

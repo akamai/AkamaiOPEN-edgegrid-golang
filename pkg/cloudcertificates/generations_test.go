@@ -64,7 +64,22 @@ func TestUploadSignedCertificate(t *testing.T) {
 				"generationModifiedBy": "terraform-dev",
 				"generationModifiedTime": "2026-07-08T13:14:25Z",
 				"generationStatus": "READY_FOR_USE",
-				"lineageId": 500001
+				"lineageId": 500001,
+				"validationResults": {
+					"errors": [],
+					"notices": [],
+					"warnings": [
+						{
+							"context": {
+								"message": "The lineage's stored certificate definition for key type RSA was updated to include SAN(s) [www.example.com]."
+							},
+							"detail": "The lineage's stored certificate definition for key type RSA was updated to include SAN(s) [www.example.com].",
+							"instance": "/error-types/lineage-fields-updated-from-cert?traceId=1234567891018",
+							"title": "The lineage's stored certificate definition was updated to match an acknowledged upload.",
+							"type": "/error-types/lineage-fields-updated-from-cert"
+						}
+					]
+				}
 			}`,
 			expectedResponse: &UploadSignedCertificateResponse{
 				Algorithms: []Algorithm{
@@ -89,6 +104,19 @@ func TestUploadSignedCertificate(t *testing.T) {
 				GenerationModifiedTime: test.NewTimeFromString(t, "2026-07-08T13:14:25Z"),
 				GenerationStatus:       string(GenerationStatusReadyForUse),
 				LineageID:              500001,
+				ValidationResults: &UploadValidationResults{
+					Errors:  []ValidationResultItem{},
+					Notices: []ValidationResultItem{},
+					Warnings: []ValidationResultItem{
+						{
+							Context:  map[string]any{"message": "The lineage's stored certificate definition for key type RSA was updated to include SAN(s) [www.example.com]."},
+							Detail:   "The lineage's stored certificate definition for key type RSA was updated to include SAN(s) [www.example.com].",
+							Instance: "/error-types/lineage-fields-updated-from-cert?traceId=1234567891018",
+							Title:    "The lineage's stored certificate definition was updated to match an acknowledged upload.",
+							Type:     "/error-types/lineage-fields-updated-from-cert",
+						},
+					},
+				},
 			},
 		},
 		"200 OK - upload RSA signed certificate with trust chain": {

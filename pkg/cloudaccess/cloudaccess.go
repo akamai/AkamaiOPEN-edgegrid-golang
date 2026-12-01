@@ -71,8 +71,15 @@ type (
 		// See: https://techdocs.akamai.com/cloud-access-mgr/reference/delete-access-key-version
 		DeleteAccessKeyVersion(context.Context, DeleteAccessKeyVersionRequest) (*DeleteAccessKeyVersionResponse, error)
 
+		// GetAccessKeyVersionAssociations returns usage associations for a specific version of an access key.
+		//
+		// TODO: Add the documentation link when the new endpoint is available
+		GetAccessKeyVersionAssociations(ctx context.Context, params GetAccessKeyVersionAssociationsRequest) (*GetAccessKeyVersionAssociationsResponse, error)
+
 		// LookupProperties returns information about all the Property Manager properties that use a specific version of an access key.
 		// This operation gets the data directly. To avoid any latency problems, use the GetAsyncPropertiesLookupID and PerformAsyncPropertiesLookup
+		//
+		// Deprecated: Use GetAccessKeyVersionAssociations for unified usage across Property Manager and Delivery Manager.
 		//
 		// See: https://techdocs.akamai.com/cloud-access-mgr/reference/get-access-key-version-properties
 		LookupProperties(ctx context.Context, params LookupPropertiesRequest) (*LookupPropertiesResponse, error)

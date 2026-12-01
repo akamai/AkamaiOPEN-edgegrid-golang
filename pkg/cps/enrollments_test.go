@@ -9,11 +9,40 @@ import (
 	"testing"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/ptr"
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
+const expectedMinimalEnrollmentBody = `{
+	"adminContact":{"email":"admin@example.com"},
+	"certificateType":"third-party",
+	"changeManagement":false,
+	"csr":{"cn":"www.example.com"},
+	"enableMultiStackedCertificates":false,
+	"networkConfiguration":{"quicEnabled":false,"sniOnly":false},
+	"org":{"name":"Akamai"},
+	"ra":"third-party",
+	"techContact":{"email":"tech@example.com"},
+	"validationType":"third-party"
+}`
+
+func newEnrollmentBody() EnrollmentRequestBody {
+	return EnrollmentRequestBody{
+		AdminContact:         &Contact{Email: "admin@example.com"},
+		CertificateType:      "third-party",
+		CSR:                  &CSR{CN: "www.example.com"},
+		NetworkConfiguration: &NetworkConfiguration{},
+		Org:                  &Org{Name: "Akamai"},
+		RA:                   "third-party",
+		TechContact:          &Contact{Email: "tech@example.com"},
+		ValidationType:       "third-party",
+	}
+}
+
 func TestListEnrollments(t *testing.T) {
+	t.Parallel()
+
 	tests := map[string]struct {
 		params           ListEnrollmentsRequest
 		responseStatus   int
@@ -24,7 +53,7 @@ func TestListEnrollments(t *testing.T) {
 		withError        func(*testing.T, error)
 	}{
 		"200 OK": {
-			params:         ListEnrollmentsRequest{ContractID: "Contract-123"},
+			params:         ListEnrollmentsRequest{ContractID: "Contract-123+test"},
 			responseStatus: http.StatusOK,
 			responseBody: ` 
 {"enrollments":[ {
@@ -291,7 +320,7 @@ func TestListEnrollments(t *testing.T) {
   "maxAllowedWildcardSanNames" : 100
 }
 ]}`,
-			expectedPath: "/cps/v2/enrollments?contractId=Contract-123",
+			expectedPath: "/cps/v2/enrollments?contractId=Contract-123%2Btest",
 			expectedHeaders: map[string]string{
 				"Accept": "application/vnd.akamai.cps.enrollments.v11+json",
 			},
@@ -530,6 +559,7 @@ func TestListEnrollments(t *testing.T) {
 				"Accept": "application/vnd.akamai.cps.enrollments.v11+json",
 			},
 			withError: func(t *testing.T, err error) {
+				assert.ErrorIs(t, err, ErrListEnrollments)
 				want := &Error{
 					Type:       "internal_error",
 					Title:      "Internal Server Error",
@@ -543,6 +573,8 @@ func TestListEnrollments(t *testing.T) {
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			mockServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				assert.Equal(t, test.expectedPath, r.URL.String())
 				assert.Equal(t, http.MethodGet, r.Method)
@@ -567,6 +599,8 @@ func TestListEnrollments(t *testing.T) {
 }
 
 func TestGetEnrollment(t *testing.T) {
+	t.Parallel()
+
 	tests := map[string]struct {
 		params           GetEnrollmentRequest
 		responseStatus   int
@@ -994,6 +1028,7 @@ func TestGetEnrollment(t *testing.T) {
 				"Accept": "application/vnd.akamai.cps.enrollment.v11+json",
 			},
 			withError: func(t *testing.T, err error) {
+				assert.ErrorIs(t, err, ErrGetEnrollment)
 				want := &Error{
 					Type:       "internal_error",
 					Title:      "Internal Server Error",
@@ -1007,6 +1042,8 @@ func TestGetEnrollment(t *testing.T) {
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			mockServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				assert.Equal(t, test.expectedPath, r.URL.String())
 				assert.Equal(t, http.MethodGet, r.Method)
@@ -1031,6 +1068,8 @@ func TestGetEnrollment(t *testing.T) {
 }
 
 func TestCreateEnrollment(t *testing.T) {
+	t.Parallel()
+
 	tests := map[string]struct {
 		request             CreateEnrollmentRequest
 		responseStatus      int
@@ -1040,6 +1079,53 @@ func TestCreateEnrollment(t *testing.T) {
 		expectedRequestBody string
 		withError           error
 	}{
+		"202 accepted with only deploy-not-before": {
+			request: CreateEnrollmentRequest{
+				EnrollmentRequestBody: newEnrollmentBody(),
+				ContractID:            "ctr-1",
+				DeployNotBefore:       "12-07-2020",
+			},
+			responseStatus:      http.StatusAccepted,
+			responseBody:        `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:        "/cps/v2/enrollments?contractId=ctr-1&deploy-not-before=12-07-2020",
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+			expectedResponse: &CreateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
+		"202 accepted with only deploy-not-after": {
+			request: CreateEnrollmentRequest{
+				EnrollmentRequestBody: newEnrollmentBody(),
+				ContractID:            "ctr-1",
+				DeployNotAfter:        "12-12-2021",
+			},
+			responseStatus:      http.StatusAccepted,
+			responseBody:        `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:        "/cps/v2/enrollments?contractId=ctr-1&deploy-not-after=12-12-2021",
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+			expectedResponse: &CreateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
+		"202 accepted with no deployment dates": {
+			request: CreateEnrollmentRequest{
+				EnrollmentRequestBody: newEnrollmentBody(),
+				ContractID:            "ctr-1+test",
+			},
+			responseStatus: http.StatusAccepted,
+			responseBody:   `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:   "/cps/v2/enrollments?contractId=ctr-1%2Btest",
+			expectedResponse: &CreateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+		},
 		"202 accepted": {
 			request: CreateEnrollmentRequest{
 				EnrollmentRequestBody: EnrollmentRequestBody{
@@ -1327,6 +1413,8 @@ func TestCreateEnrollment(t *testing.T) {
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			mockServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				assert.Equal(t, test.expectedPath, r.URL.String())
 				assert.Equal(t, http.MethodPost, r.Method)
@@ -1345,6 +1433,7 @@ func TestCreateEnrollment(t *testing.T) {
 			client := mockAPIClient(t, mockServer)
 			result, err := client.CreateEnrollment(context.Background(), test.request)
 			if test.withError != nil {
+				assert.ErrorIs(t, err, ErrCreateEnrollment)
 				assert.True(t, errors.Is(err, test.withError), "want: %s; got: %s", test.withError, err)
 				return
 			}
@@ -1355,6 +1444,8 @@ func TestCreateEnrollment(t *testing.T) {
 }
 
 func TestUpdateEnrollment(t *testing.T) {
+	t.Parallel()
+
 	tests := map[string]struct {
 		request             UpdateEnrollmentRequest
 		responseStatus      int
@@ -1363,7 +1454,149 @@ func TestUpdateEnrollment(t *testing.T) {
 		expectedResponse    *UpdateEnrollmentResponse
 		expectedRequestBody string
 		withError           error
+		expectedError       string
 	}{
+		"200 OK with malformed response": {
+			request: UpdateEnrollmentRequest{
+				EnrollmentID:          1,
+				EnrollmentRequestBody: newEnrollmentBody(),
+			},
+			responseStatus:      http.StatusOK,
+			responseBody:        `{"enrollment":`,
+			expectedPath:        "/cps/v2/enrollments/1",
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+			withError:           session.ErrUnmarshaling,
+		},
+		"200 OK with only deploy-not-before": {
+			request: UpdateEnrollmentRequest{
+				EnrollmentID:          1,
+				EnrollmentRequestBody: newEnrollmentBody(),
+				DeployNotBefore:       "12-07-2020",
+			},
+			responseStatus:      http.StatusOK,
+			responseBody:        `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:        "/cps/v2/enrollments/1?deploy-not-before=12-07-2020",
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+			expectedResponse: &UpdateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
+		"200 OK with only deploy-not-after": {
+			request: UpdateEnrollmentRequest{
+				EnrollmentID:          1,
+				EnrollmentRequestBody: newEnrollmentBody(),
+				DeployNotAfter:        "12-12-2021",
+			},
+			responseStatus:      http.StatusOK,
+			responseBody:        `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:        "/cps/v2/enrollments/1?deploy-not-after=12-12-2021",
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+			expectedResponse: &UpdateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
+		"200 OK with only allow-cancel-pending-changes": {
+			request: UpdateEnrollmentRequest{
+				EnrollmentID:              1,
+				EnrollmentRequestBody:     newEnrollmentBody(),
+				AllowCancelPendingChanges: BoolPtr(true),
+			},
+			responseStatus:      http.StatusOK,
+			responseBody:        `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:        "/cps/v2/enrollments/1?allow-cancel-pending-changes=true",
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+			expectedResponse: &UpdateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
+		"200 OK with only allow-staging-bypass": {
+			request: UpdateEnrollmentRequest{
+				EnrollmentID:          1,
+				EnrollmentRequestBody: newEnrollmentBody(),
+				AllowStagingBypass:    BoolPtr(true),
+			},
+			responseStatus:      http.StatusOK,
+			responseBody:        `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:        "/cps/v2/enrollments/1?allow-staging-bypass=true",
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+			expectedResponse: &UpdateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
+		"200 OK with only force-renewal": {
+			request: UpdateEnrollmentRequest{
+				EnrollmentID:          1,
+				EnrollmentRequestBody: newEnrollmentBody(),
+				ForceRenewal:          BoolPtr(true),
+			},
+			responseStatus:      http.StatusOK,
+			responseBody:        `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:        "/cps/v2/enrollments/1?force-renewal=true",
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+			expectedResponse: &UpdateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
+		"200 OK with only renewal-date-check-override": {
+			request: UpdateEnrollmentRequest{
+				EnrollmentID:             1,
+				EnrollmentRequestBody:    newEnrollmentBody(),
+				RenewalDateCheckOverride: BoolPtr(true),
+			},
+			responseStatus:      http.StatusOK,
+			responseBody:        `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:        "/cps/v2/enrollments/1?renewal-date-check-override=true",
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+			expectedResponse: &UpdateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
+		"200 OK with false query parameters": {
+			request: UpdateEnrollmentRequest{
+				EnrollmentID:              1,
+				EnrollmentRequestBody:     newEnrollmentBody(),
+				AllowCancelPendingChanges: BoolPtr(false),
+				AllowStagingBypass:        BoolPtr(false),
+				ForceRenewal:              BoolPtr(false),
+				RenewalDateCheckOverride:  BoolPtr(false),
+			},
+			responseStatus: http.StatusOK,
+			responseBody:   `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:   "/cps/v2/enrollments/1?allow-cancel-pending-changes=false&allow-staging-bypass=false&force-renewal=false&renewal-date-check-override=false",
+			expectedResponse: &UpdateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+		},
+		"200 OK with no optional query parameters": {
+			request: UpdateEnrollmentRequest{
+				EnrollmentID:          1,
+				EnrollmentRequestBody: newEnrollmentBody(),
+			},
+			responseStatus: http.StatusOK,
+			responseBody:   `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:   "/cps/v2/enrollments/1",
+			expectedResponse: &UpdateEnrollmentResponse{
+				ID:         1,
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+			expectedRequestBody: expectedMinimalEnrollmentBody,
+		},
 		"202 accepted": {
 			request: UpdateEnrollmentRequest{
 				EnrollmentID: 1,
@@ -1469,8 +1702,9 @@ func TestUpdateEnrollment(t *testing.T) {
 			},
 		},
 		"validation error": {
-			request:   UpdateEnrollmentRequest{},
-			withError: ErrStructValidation,
+			request:       UpdateEnrollmentRequest{},
+			withError:     ErrStructValidation,
+			expectedError: "enrollmentId: cannot be blank",
 		},
 		"validation error preferredTrustChain set for non dv enrollment": {
 			request: UpdateEnrollmentRequest{
@@ -1535,6 +1769,8 @@ func TestUpdateEnrollment(t *testing.T) {
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			mockServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				assert.Equal(t, test.expectedPath, r.URL.String())
 				assert.Equal(t, http.MethodPut, r.Method)
@@ -1553,7 +1789,11 @@ func TestUpdateEnrollment(t *testing.T) {
 			client := mockAPIClient(t, mockServer)
 			result, err := client.UpdateEnrollment(context.Background(), test.request)
 			if test.withError != nil {
+				assert.ErrorIs(t, err, ErrUpdateEnrollment)
 				assert.True(t, errors.Is(err, test.withError), "want: %s; got: %s", test.withError, err)
+				if test.expectedError != "" {
+					assert.ErrorContains(t, err, test.expectedError)
+				}
 				return
 			}
 			require.NoError(t, err)
@@ -1563,6 +1803,8 @@ func TestUpdateEnrollment(t *testing.T) {
 }
 
 func TestRemoveEnrollment(t *testing.T) {
+	t.Parallel()
+
 	tests := map[string]struct {
 		request          RemoveEnrollmentRequest
 		responseStatus   int
@@ -1571,6 +1813,43 @@ func TestRemoveEnrollment(t *testing.T) {
 		expectedResponse *RemoveEnrollmentResponse
 		withError        error
 	}{
+		"200 OK with only deploy-not-after": {
+			request: RemoveEnrollmentRequest{
+				EnrollmentID:   1,
+				DeployNotAfter: "12-12-2021",
+			},
+			responseStatus: http.StatusOK,
+			responseBody:   `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:   "/cps/v2/enrollments/1?deploy-not-after=12-12-2021",
+			expectedResponse: &RemoveEnrollmentResponse{
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
+		"200 OK with explicit false and only deploy-not-before": {
+			request: RemoveEnrollmentRequest{
+				EnrollmentID:              1,
+				AllowCancelPendingChanges: BoolPtr(false),
+				DeployNotBefore:           "12-07-2021",
+			},
+			responseStatus: http.StatusOK,
+			responseBody:   `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:   "/cps/v2/enrollments/1?allow-cancel-pending-changes=false&deploy-not-before=12-07-2021",
+			expectedResponse: &RemoveEnrollmentResponse{
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
+		"202 accepted with no optional query parameters": {
+			request:        RemoveEnrollmentRequest{EnrollmentID: 1},
+			responseStatus: http.StatusAccepted,
+			responseBody:   `{"enrollment":"/cps-api/enrollments/1","changes":[]}`,
+			expectedPath:   "/cps/v2/enrollments/1",
+			expectedResponse: &RemoveEnrollmentResponse{
+				Enrollment: "/cps-api/enrollments/1",
+				Changes:    []string{},
+			},
+		},
 		"200 OK": {
 			request: RemoveEnrollmentRequest{
 				EnrollmentID:              1,
@@ -1621,6 +1900,8 @@ func TestRemoveEnrollment(t *testing.T) {
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			mockServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				assert.Equal(t, test.expectedPath, r.URL.String())
 				assert.Equal(t, http.MethodDelete, r.Method)
@@ -1633,7 +1914,8 @@ func TestRemoveEnrollment(t *testing.T) {
 			client := mockAPIClient(t, mockServer)
 			result, err := client.RemoveEnrollment(context.Background(), test.request)
 			if test.withError != nil {
-				assert.True(t, errors.Is(err, test.withError), "want: %s; got: %s", test.withError, err)
+				assert.ErrorIs(t, err, ErrRemoveEnrollment)
+				assert.ErrorIs(t, err, test.withError)
 				return
 			}
 			require.NoError(t, err)

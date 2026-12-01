@@ -1,0 +1,53 @@
+{
+  "profileId": 42,
+  "name": "Test BDE Profile",
+  "description": "Test behavioral DDoS profile",
+  "used": false,
+  "configId": 43253,
+  "configVersion": 7,
+  "hostnames": ["www.example.com"],
+  "sensitivity": "MODERATE",
+  "bypassCondition": {
+    "atomicConditions": [
+      {
+        "className": "RequestHeaderCondition",
+        "index": 0,
+        "name": ["x-bypass"],
+        "nameWildcard": false,
+        "positiveMatch": true,
+        "value": ["bypass-me"],
+        "valueCase": false,
+        "valueWildcard": false
+      },
+      {
+        "checkIps": "connecting",
+        "className": "NetworkListCondition",
+        "index": 1,
+        "positiveMatch": true,
+        "value": ["110999_BARTUNGEO2"]
+      }
+    ]
+  },
+  "exceptions": [
+    {
+      "hosts": ["www.example.com"],
+      "paths": ["/health"]
+    }
+  ],
+  "sensitivityOverrides": [
+    {
+      "host": "api.example.com",
+      "path": "/api",
+      "sensitivity": "STRICT"
+    }
+  ],
+  "suspend": {
+    "hostnames": ["www.example.com"],
+    "fromDate": "2026-09-13T12:00:00Z",
+    "toDate": "2026-10-13T12:00:00Z"
+  },
+  "createDate": "2026-05-01T10:00:00Z",
+  "createdBy": "user1",
+  "updateDate": "2026-10-01T08:00:00Z",
+  "updatedBy": "user2"
+}

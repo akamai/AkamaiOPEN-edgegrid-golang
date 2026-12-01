@@ -91,6 +91,73 @@ func TestListPolicySets(t *testing.T) {
 				},
 			},
 		},
+		"200 OK with environments": {
+			params: ListPolicySetsRequest{
+				ContractID: "1-TEST",
+			},
+			responseStatus: http.StatusOK,
+			responseBody: `[
+				{
+					"id": "test-policy-set",
+					"environments": [
+						{
+							"workspaceName": "workspace-1",
+							"environmentName": "production",
+							"environmentLink": "/delivery-manager/v1/workspaces/workspace-1/environments/production",
+							"activations": [
+								{
+									"network": "AKAMAI_STAGING",
+									"activationId": 654321,
+									"activationLink": "/delivery-manager/v1/workspaces/workspace-1/activations/654321",
+									"workspaceName": "workspace-1"
+								},
+								{
+									"network": "AKAMAI_PRODUCTION",
+									"activationId": 123456,
+									"activationLink": "/delivery-manager/v1/workspaces/workspace-1/activations/123456",
+									"workspaceName": "workspace-1"
+								}
+							]
+						},
+						{"workspaceName": "workspace-1", "environmentName": "staging", "activations": []},
+						{"workspaceName": "workspace-2", "environmentName": "production"}
+					]
+				},
+				{"id": "empty-policy-set", "environments": []},
+				{"id": "missing-policy-set"}
+			]`,
+			expectedPath: "/imaging/v2/policysets",
+			expectedResponse: []PolicySet{
+				{
+					ID: "test-policy-set",
+					Environments: []PolicySetEnvironment{
+						{
+							WorkspaceName:   "workspace-1",
+							EnvironmentName: "production",
+							EnvironmentLink: "/delivery-manager/v1/workspaces/workspace-1/environments/production",
+							Activations: []PolicySetEnvironmentActivation{
+								{
+									Network:        "AKAMAI_STAGING",
+									ActivationID:   654321,
+									ActivationLink: "/delivery-manager/v1/workspaces/workspace-1/activations/654321",
+									WorkspaceName:  "workspace-1",
+								},
+								{
+									Network:        "AKAMAI_PRODUCTION",
+									ActivationID:   123456,
+									ActivationLink: "/delivery-manager/v1/workspaces/workspace-1/activations/123456",
+									WorkspaceName:  "workspace-1",
+								},
+							},
+						},
+						{WorkspaceName: "workspace-1", EnvironmentName: "staging", Activations: []PolicySetEnvironmentActivation{}},
+						{WorkspaceName: "workspace-2", EnvironmentName: "production"},
+					},
+				},
+				{ID: "empty-policy-set", Environments: []PolicySetEnvironment{}},
+				{ID: "missing-policy-set"},
+			},
+		},
 		"200 OK - staging network": {
 			params: ListPolicySetsRequest{
 				ContractID: "3-WNKXX1",
@@ -335,6 +402,118 @@ func TestGetPolicySet(t *testing.T) {
 				LastModified: "2021-12-15 15:47:42+0000",
 			},
 		},
+		"200 OK with environments": {
+			params: GetPolicySetRequest{
+				PolicySetID: "test-policy-set",
+				ContractID:  "1-TEST",
+			},
+			responseStatus: http.StatusOK,
+			responseBody: `{
+				"id": "test-policy-set",
+				"environments": [
+					{
+						"workspaceName": "workspace-1",
+						"environmentName": "production",
+						"environmentLink": "/delivery-manager/v1/workspaces/workspace-1/environments/production",
+						"activations": [{
+							"network": "AKAMAI_PRODUCTION",
+							"activationId": 123456,
+							"activationLink": "/delivery-manager/v1/workspaces/workspace-1/activations/123456",
+							"workspaceName": "workspace-1"
+						}]
+					},
+					{"workspaceName": "workspace-2", "environmentName": "production"}
+				]
+			}`,
+			expectedPath: "/imaging/v2/policysets/test-policy-set",
+			expectedResponse: &PolicySet{
+				ID: "test-policy-set",
+				Environments: []PolicySetEnvironment{
+					{
+						WorkspaceName:   "workspace-1",
+						EnvironmentName: "production",
+						EnvironmentLink: "/delivery-manager/v1/workspaces/workspace-1/environments/production",
+						Activations: []PolicySetEnvironmentActivation{
+							{
+								Network:        "AKAMAI_PRODUCTION",
+								ActivationID:   123456,
+								ActivationLink: "/delivery-manager/v1/workspaces/workspace-1/activations/123456",
+								WorkspaceName:  "workspace-1",
+							},
+						},
+					},
+					{WorkspaceName: "workspace-2", EnvironmentName: "production"},
+				},
+			},
+		},
+		"200 OK with empty environments": {
+			params: GetPolicySetRequest{
+				PolicySetID: "test-policy-set",
+				ContractID:  "3-WNKXX1",
+			},
+			responseStatus: http.StatusOK,
+			responseBody:   `{"id":"test-policy-set","environments":[]}`,
+			expectedPath:   "/imaging/v2/policysets/test-policy-set",
+			expectedResponse: &PolicySet{
+				ID:           "test-policy-set",
+				Environments: []PolicySetEnvironment{},
+			},
+		},
+		"200 OK with null environments": {
+			params: GetPolicySetRequest{
+				PolicySetID: "test-policy-set",
+				ContractID:  "3-WNKXX1",
+			},
+			responseStatus:   http.StatusOK,
+			responseBody:     `{"id":"test-policy-set","environments":null}`,
+			expectedPath:     "/imaging/v2/policysets/test-policy-set",
+			expectedResponse: &PolicySet{ID: "test-policy-set"},
+		},
+		"200 OK with optional environment metadata": {
+			params: GetPolicySetRequest{
+				PolicySetID: "test-policy-set",
+				ContractID:  "3-WNKXX1",
+			},
+			responseStatus: http.StatusOK,
+			responseBody: `{
+				"id": "test-policy-set",
+				"environments": [
+					{"workspaceName": "workspace-1", "environmentName": "production", "environmentLink": null, "activations": null},
+					{"workspaceName": "workspace-1", "environmentName": "staging", "environmentLink": "", "activations": []},
+					{
+						"workspaceName": "workspace-2",
+						"environmentName": "production",
+						"activations": [
+							{},
+							{"network": null, "activationId": null, "activationLink": null, "workspaceName": null},
+							{"network": "", "activationId": 0, "activationLink": "", "workspaceName": ""}
+						]
+					}
+				]
+			}`,
+			expectedPath: "/imaging/v2/policysets/test-policy-set",
+			expectedResponse: &PolicySet{
+				ID: "test-policy-set",
+				Environments: []PolicySetEnvironment{
+					{WorkspaceName: "workspace-1", EnvironmentName: "production"},
+					{
+						WorkspaceName:   "workspace-1",
+						EnvironmentName: "staging",
+						EnvironmentLink: "",
+						Activations:     []PolicySetEnvironmentActivation{},
+					},
+					{
+						WorkspaceName:   "workspace-2",
+						EnvironmentName: "production",
+						Activations: []PolicySetEnvironmentActivation{
+							{},
+							{},
+							{Network: "", ActivationID: 0, ActivationLink: "", WorkspaceName: ""},
+						},
+					},
+				},
+			},
+		},
 		"404 Not found": {
 			params: GetPolicySetRequest{
 				PolicySetID: "570f9090-5dbe-11ec-8a0a",
@@ -454,6 +633,41 @@ func TestCreatePolicySet(t *testing.T) {
 				Properties:   []string{},
 				User:         "ftzgvvigljhoq5ia",
 				LastModified: "2022-01-14 09:34:25+0000",
+			},
+		},
+		"201 created with environments": {
+			params: CreatePolicySetRequest{
+				ContractID: "1-TEST",
+				CreatePolicySet: CreatePolicySet{
+					Name:   "test-policy-set",
+					Type:   "IMAGE",
+					Region: "US",
+				},
+			},
+			expectedRequestBody: `{"name":"test-policy-set","region":"US","type":"IMAGE"}`,
+			responseStatus:      http.StatusCreated,
+			responseBody: `{
+				"id": "test-policy-set",
+				"environments": [
+					{
+						"workspaceName": "workspace-1",
+						"environmentName": "production",
+						"environmentLink": "/delivery-manager/v1/workspaces/workspace-1/environments/production",
+						"activations": []
+					}
+				]
+			}`,
+			expectedPath: "/imaging/v2/policysets",
+			expectedResponse: &PolicySet{
+				ID: "test-policy-set",
+				Environments: []PolicySetEnvironment{
+					{
+						WorkspaceName:   "workspace-1",
+						EnvironmentName: "production",
+						EnvironmentLink: "/delivery-manager/v1/workspaces/workspace-1/environments/production",
+						Activations:     []PolicySetEnvironmentActivation{},
+					},
+				},
 			},
 		},
 		"201 created with default policy": {
@@ -664,6 +878,55 @@ func TestUpdatePolicySet(t *testing.T) {
 				Properties:   []string{},
 				User:         "ftzgvvigljhoq5ib",
 				LastModified: "2022-01-14 10:35:11+0000",
+			},
+		},
+		"200 updated with environments": {
+			params: UpdatePolicySetRequest{
+				PolicySetID: "test-policy-set",
+				ContractID:  "1-TEST",
+				UpdatePolicySet: UpdatePolicySet{
+					Name:   "test-policy-set",
+					Region: "US",
+				},
+			},
+			expectedRequestBody: `{"name":"test-policy-set","region":"US"}`,
+			responseStatus:      http.StatusOK,
+			responseBody: `{
+				"id": "test-policy-set",
+				"environments": [
+					{
+						"workspaceName": "workspace-1",
+						"environmentName": "production",
+						"environmentLink": "/delivery-manager/v1/workspaces/workspace-1/environments/production",
+						"activations": [{
+							"network": "AKAMAI_PRODUCTION",
+							"activationId": 123456,
+							"activationLink": "/delivery-manager/v1/workspaces/workspace-1/activations/123456",
+							"workspaceName": "workspace-1"
+						}]
+					},
+					{"workspaceName": "workspace-1", "environmentName": "staging"}
+				]
+			}`,
+			expectedPath: "/imaging/v2/policysets/test-policy-set",
+			expectedResponse: &PolicySet{
+				ID: "test-policy-set",
+				Environments: []PolicySetEnvironment{
+					{
+						WorkspaceName:   "workspace-1",
+						EnvironmentName: "production",
+						EnvironmentLink: "/delivery-manager/v1/workspaces/workspace-1/environments/production",
+						Activations: []PolicySetEnvironmentActivation{
+							{
+								Network:        "AKAMAI_PRODUCTION",
+								ActivationID:   123456,
+								ActivationLink: "/delivery-manager/v1/workspaces/workspace-1/activations/123456",
+								WorkspaceName:  "workspace-1",
+							},
+						},
+					},
+					{WorkspaceName: "workspace-1", EnvironmentName: "staging"},
+				},
 			},
 		},
 		"400 Bad request": {

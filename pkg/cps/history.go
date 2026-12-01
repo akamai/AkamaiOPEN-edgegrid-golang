@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -148,24 +149,24 @@ func (c *cps) GetDVHistory(ctx context.Context, params GetDVHistoryRequest) (*Ge
 	logger.Debug("GetDVHistory")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetDVHistory, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetDVHistory, ErrStructValidation, err)
 	}
 
-	url := fmt.Sprintf("/cps/v2/enrollments/%d/dv-history", params.EnrollmentID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/dv-history", params.EnrollmentID).
+		AddHeader("Accept", "application/vnd.akamai.cps.dv-history.v1+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrGetDVHistory, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetDVHistory, err)
 	}
 	var result GetDVHistoryResponse
-	req.Header.Set("Accept", "application/vnd.akamai.cps.dv-history.v1+json")
 	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrGetDVHistory, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrGetDVHistory, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetDVHistory, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetDVHistory, c.Error(resp))
 	}
 
 	return &result, nil
@@ -176,24 +177,24 @@ func (c *cps) GetCertificateHistory(ctx context.Context, params GetCertificateHi
 	logger.Debug("GetCertificateHistory")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetCertificateHistory, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetCertificateHistory, ErrStructValidation, err)
 	}
 
-	url := fmt.Sprintf("/cps/v2/enrollments/%d/history/certificates", params.EnrollmentID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/history/certificates", params.EnrollmentID).
+		AddHeader("Accept", "application/vnd.akamai.cps.certificate-history.v2+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrGetCertificateHistory, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetCertificateHistory, err)
 	}
 	var result GetCertificateHistoryResponse
-	req.Header.Set("Accept", "application/vnd.akamai.cps.certificate-history.v2+json")
 	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrGetCertificateHistory, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrGetCertificateHistory, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetCertificateHistory, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetCertificateHistory, c.Error(resp))
 	}
 
 	return &result, nil
@@ -204,24 +205,24 @@ func (c *cps) GetChangeHistory(ctx context.Context, params GetChangeHistoryReque
 	logger.Debug("GetChangeHistory")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetChangeHistory, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetChangeHistory, ErrStructValidation, err)
 	}
 
-	url := fmt.Sprintf("/cps/v2/enrollments/%d/history/changes", params.EnrollmentID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/history/changes", params.EnrollmentID).
+		AddHeader("Accept", "application/vnd.akamai.cps.change-history.v5+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to parse url: %s", ErrGetChangeHistory, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetChangeHistory, err)
 	}
 	var result GetChangeHistoryResponse
-	req.Header.Set("Accept", "application/vnd.akamai.cps.change-history.v5+json")
 	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrGetChangeHistory, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrGetChangeHistory, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetChangeHistory, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetChangeHistory, c.Error(resp))
 	}
 
 	return &result, nil

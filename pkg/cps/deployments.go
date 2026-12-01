@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -93,26 +94,25 @@ func (c *cps) ListDeployments(ctx context.Context, params ListDeploymentsRequest
 	logger.Debug("ListDeployments")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrListDeployments, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrListDeployments, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d/deployments", params.EnrollmentID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/deployments", params.EnrollmentID).
+		AddHeader("Accept", "application/vnd.akamai.cps.deployments.v8+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrListDeployments, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrListDeployments, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.deployments.v8+json")
 
 	var result ListDeploymentsResponse
 	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrListDeployments, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrListDeployments, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrListDeployments, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrListDeployments, c.Error(resp))
 	}
 
 	return &result, nil
@@ -123,16 +123,15 @@ func (c *cps) GetProductionDeployment(ctx context.Context, params GetDeploymentR
 	logger.Debug("GetProductionDeployment")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetProductionDeployment, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetProductionDeployment, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d/deployments/production", params.EnrollmentID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/deployments/production", params.EnrollmentID).
+		AddHeader("Accept", "application/vnd.akamai.cps.deployment.v8+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetProductionDeployment, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetProductionDeployment, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.deployment.v8+json")
 
 	var result GetProductionDeploymentResponse
 	resp, err := c.Exec(req, &result)
@@ -142,7 +141,7 @@ func (c *cps) GetProductionDeployment(ctx context.Context, params GetDeploymentR
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetProductionDeployment, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetProductionDeployment, c.Error(resp))
 	}
 
 	return &result, nil
@@ -153,26 +152,25 @@ func (c *cps) GetStagingDeployment(ctx context.Context, params GetDeploymentRequ
 	logger.Debug("GetStagingDeployment")
 
 	if err := params.Validate(); err != nil {
-		return nil, fmt.Errorf("%s: %w: %s", ErrGetStagingDeployment, ErrStructValidation, err)
+		return nil, fmt.Errorf("%w: %w: %w", ErrGetStagingDeployment, ErrStructValidation, err)
 	}
 
-	uri := fmt.Sprintf("/cps/v2/enrollments/%d/deployments/staging", params.EnrollmentID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/cps/v2/enrollments/%d/deployments/staging", params.EnrollmentID).
+		AddHeader("Accept", "application/vnd.akamai.cps.deployment.v8+json").
+		Build()
 	if err != nil {
-		return nil, fmt.Errorf("%w: failed to create request: %s", ErrGetStagingDeployment, err)
+		return nil, fmt.Errorf("%w: failed to create request: %w", ErrGetStagingDeployment, err)
 	}
-	req.Header.Set("Accept", "application/vnd.akamai.cps.deployment.v8+json")
 
 	var result GetStagingDeploymentResponse
 	resp, err := c.Exec(req, &result)
 	if err != nil {
-		return nil, fmt.Errorf("%w: request failed: %s", ErrGetStagingDeployment, err)
+		return nil, fmt.Errorf("%w: request failed: %w", ErrGetStagingDeployment, err)
 	}
 	defer session.CloseResponseBody(resp)
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %w", ErrGetStagingDeployment, c.Error(resp))
+		return nil, fmt.Errorf("%w: %w", ErrGetStagingDeployment, c.Error(resp))
 	}
 
 	return &result, nil

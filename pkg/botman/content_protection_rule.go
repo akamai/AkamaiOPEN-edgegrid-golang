@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -135,14 +136,12 @@ func (b *botman) GetContentProtectionRule(ctx context.Context, params GetContent
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-rules/%s",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
-		params.ContentProtectionRuleID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+		params.ContentProtectionRuleID).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetContentProtectionRule request: %w", err)
 	}
@@ -169,14 +168,12 @@ func (b *botman) GetContentProtectionRuleList(ctx context.Context, params GetCon
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewGet(ctx,
 		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-rules",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetContentProtectionRuleList request: %w", err)
 	}
@@ -213,21 +210,19 @@ func (b *botman) UpdateContentProtectionRule(ctx context.Context, params UpdateC
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	putURL := fmt.Sprintf(
+	req, err := request.NewPut(ctx,
 		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-rules/%s",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
 		params.ContentProtectionRuleID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, putURL, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateContentProtectionRule request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("UpdateContentProtectionRule request failed: %w", err)
 	}
@@ -248,20 +243,18 @@ func (b *botman) CreateContentProtectionRule(ctx context.Context, params CreateC
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf(
+	req, err := request.NewPost(ctx,
 		"/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-rules",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
-	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, nil)
+	).WithBody(params.JsonPayload).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create CreateContentProtectionRule request: %w", err)
 	}
 
 	var result map[string]interface{}
-	resp, err := b.Exec(req, &result, params.JsonPayload)
+	resp, err := b.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("CreateContentProtectionRule request failed: %w", err)
 	}
@@ -282,13 +275,11 @@ func (b *botman) RemoveContentProtectionRule(ctx context.Context, params RemoveC
 		return fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	uri := fmt.Sprintf("/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-rules/%s",
+	req, err := request.NewDelete(ctx, "/appsec/v1/configs/%d/versions/%d/security-policies/%s/content-protection-rules/%s",
 		params.ConfigID,
 		params.Version,
 		params.SecurityPolicyID,
-		params.ContentProtectionRuleID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, uri, nil)
+		params.ContentProtectionRuleID).Build()
 	if err != nil {
 		return fmt.Errorf("failed to create RemoveContentProtectionRule request: %w", err)
 	}

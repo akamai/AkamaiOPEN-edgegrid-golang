@@ -7,8 +7,10 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/edgegrid"
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/log"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,6 +22,8 @@ func mockAPIClient(t *testing.T, mockServer *httptest.Server) DS {
 	certPool := x509.NewCertPool()
 	certPool.AddCert(mockServer.Certificate())
 	httpClient := &http.Client{
+		// The timeout stops a stalled request or handler from blocking the test indefinitely.
+		Timeout: 30 * time.Second,
 		Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{
 				RootCAs: certPool,
@@ -30,6 +34,8 @@ func mockAPIClient(t *testing.T, mockServer *httptest.Server) DS {
 	s, err := session.New(
 		session.WithClient(httpClient),
 		session.WithSigner(&edgegrid.Config{Host: serverURL.Host}),
+		// The error parser logs the responses it can't decode; the tests that send them would be noisy.
+		session.WithLog(log.NOPLogger()),
 	)
 	assert.NoError(t, err)
 	return Client(s)

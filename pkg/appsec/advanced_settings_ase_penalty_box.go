@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/internal/request"
 	"github.com/akamai/AkamaiOPEN-edgegrid-golang/v15/pkg/session"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
@@ -119,12 +120,7 @@ func (p *appsec) GetAdvancedSettingsAsePenaltyBox(ctx context.Context, params Ge
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri = fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/advanced-settings/ase-penalty-box",
-		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, uri, nil)
+	req, err := request.NewGet(ctx, "/appsec/v1/configs/%d/versions/%d/advanced-settings/ase-penalty-box", params.ConfigID, params.Version).Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GetAdvancedSettingsAsePenaltyBox request: %w", err)
 	}
@@ -151,19 +147,16 @@ func (p *appsec) UpdateAdvancedSettingsAsePenaltyBox(ctx context.Context, params
 		return nil, fmt.Errorf("%w: %s", ErrStructValidation, err.Error())
 	}
 
-	var uri = fmt.Sprintf(
-		"/appsec/v1/configs/%d/versions/%d/advanced-settings/ase-penalty-box",
-		params.ConfigID,
-		params.Version)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, uri, nil)
+	req, err := request.NewPut(ctx, "/appsec/v1/configs/%d/versions/%d/advanced-settings/ase-penalty-box", params.ConfigID, params.Version).
+		AddHeader("Content-Type", "application/json").
+		WithBody(params).
+		Build()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create UpdateAdvancedSettingsAsePenaltyBox request: %w", err)
 	}
-	req.Header.Set("Content-Type", "application/json")
 
 	var result UpdateAdvancedSettingsAsePenaltyBoxResponse
-	resp, err := p.Exec(req, &result, params)
+	resp, err := p.Exec(req, &result)
 	if err != nil {
 		return nil, fmt.Errorf("update advanced settings ASE Penalty Box request failed: %w", err)
 	}
