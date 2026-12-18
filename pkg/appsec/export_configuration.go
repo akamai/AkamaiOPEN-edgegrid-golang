@@ -718,6 +718,7 @@ type (
 		ContentProtectionRules                    []map[string]interface{} `json:"contentProtectionRules,omitempty"`
 		ContentProtectionRuleSequence             []string                 `json:"contentProtectionRuleSequence,omitempty"`
 		ContentProtectionJavaScriptInjectionRules []map[string]interface{} `json:"contentProtectionJavaScriptInjectionRules,omitempty"`
+		InterstitialChallengeRules                []map[string]any         `json:"interstitialChallengeRules,omitempty"`
 	}
 
 	// AccountProtection is returned as part of GetExportConfigurationResponse

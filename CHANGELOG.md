@@ -1,5 +1,12 @@
 # RELEASE NOTES
 
+## X.X.X (X X, X)
+
+### FEATURES/ENHANCEMENTS:
+
+* Appsec
+  * Added the `InterstitialChallengeRules` field to `BotManagement` in `GetExportConfigurationResponse`.
+
 ## 15.1.0 (Dec 1, 2026)
 
 ### FEATURES/ENHANCEMENTS:
