@@ -2001,6 +2001,36 @@
 						}
 					}
 				],
+				"interstitialChallengeRules": [
+					{
+						"interstitialChallengeRuleId": "fake17d6-9cf3-44da-b9e4-15e96209618e",
+						"interstitialChallengeRuleName": "Challenge Rule",
+						"enableInterstitialChallengeRule": true,
+						"enforceInterstitialChallengeRule": true,
+						"brandingType": "PRESET",
+						"cookieProblemAction": "deny",
+						"otherProblemAction": "deny",
+						"noJavaScriptCustomUrl": "",
+						"conditions": [
+							{
+								"type": "hostCondition",
+								"positiveMatch": true,
+								"host": [
+									"www.example.com"
+								]
+							},
+							{
+								"type": "urlPatternCondition",
+								"positiveMatch": true,
+								"value": [
+									"/checkout"
+								],
+								"valueCase": false,
+								"valueWildcard": true
+							}
+						]
+					}
+				],
 				 "urlProtectionPolicyActions": [
 					{
 					"action": "alert",

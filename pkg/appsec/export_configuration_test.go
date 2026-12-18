@@ -211,3 +211,51 @@ func TestAppSec_ListExportConfigurationRapidRulesAbsent(t *testing.T) {
 		assert.Nil(t, policy.RapidRules, "policy %s should have no rapid rules", policy.ID)
 	}
 }
+
+// TestAppSec_ListExportConfigurationInterstitialChallengeRules asserts that the
+// interstitialChallengeRules block of the export configuration fixture round-trips into
+// SecurityPolicies.BotManagement.InterstitialChallengeRules, and that the field stays nil for
+// policies which have no such block.
+func TestAppSec_ListExportConfigurationInterstitialChallengeRules(t *testing.T) {
+	t.Run("present", func(t *testing.T) {
+		result := GetExportConfigurationResponse{}
+		respData := compactJSON(loadFixtureBytes("testdata/TestExportConfiguration/ExportConfiguration.json"))
+		require.NoError(t, json.Unmarshal([]byte(respData), &result))
+
+		require.NotEmpty(t, result.SecurityPolicies)
+		policy := result.SecurityPolicies[0]
+		require.NotNil(t, policy.BotManagement, "botManagement must be deserialized into the security policy")
+
+		rules := policy.BotManagement.InterstitialChallengeRules
+		require.Len(t, rules, 1)
+		assert.Equal(t, "fake17d6-9cf3-44da-b9e4-15e96209618e", rules[0]["interstitialChallengeRuleId"])
+		assert.Equal(t, "Challenge Rule", rules[0]["interstitialChallengeRuleName"])
+		assert.Equal(t, true, rules[0]["enableInterstitialChallengeRule"])
+		assert.Equal(t, "deny", rules[0]["cookieProblemAction"])
+
+		conditions, ok := rules[0]["conditions"].([]any)
+		require.True(t, ok, "conditions must be a list")
+		require.Len(t, conditions, 2)
+
+		marshaled, err := json.Marshal(result)
+		require.NoError(t, err)
+		assert.Contains(t, string(marshaled), `"interstitialChallengeRules":[`, "rules must be kept when the response is marshaled again")
+	})
+
+	t.Run("absent", func(t *testing.T) {
+		result := GetExportConfigurationResponse{}
+		respData := compactJSON(loadFixtureBytes("testdata/TestAIRule/ExportAIRules.json"))
+		require.NoError(t, json.Unmarshal([]byte(respData), &result))
+
+		require.NotEmpty(t, result.SecurityPolicies)
+		for _, policy := range result.SecurityPolicies {
+			if policy.BotManagement != nil {
+				assert.Nil(t, policy.BotManagement.InterstitialChallengeRules, "policy %s should have no interstitial challenge rules", policy.ID)
+			}
+		}
+
+		marshaled, err := json.Marshal(result)
+		require.NoError(t, err)
+		assert.NotContains(t, string(marshaled), "interstitialChallengeRules")
+	})
+}
